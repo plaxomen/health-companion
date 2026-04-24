@@ -1,32 +1,170 @@
-import { useListLabs } from "@workspace/api-client-react";
+import { useState } from "react";
+import {
+  useListLabs,
+  useCreateLab,
+  useUpdateLab,
+  getListLabsQueryKey,
+} from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { format } from "date-fns";
+import { Plus, Pencil, FlaskConical } from "lucide-react";
+import { toast } from "sonner";
+
+type LabStatus = "pending" | "resulted" | "reviewed";
+
+interface LabForm {
+  testName: string;
+  orderedBy: string;
+  orderedDate: string;
+  status: LabStatus;
+  resultValue: string;
+  resultUnit: string;
+  referenceRange: string;
+}
+
+const EMPTY_FORM: LabForm = {
+  testName: "",
+  orderedBy: "",
+  orderedDate: "",
+  status: "pending",
+  resultValue: "",
+  resultUnit: "",
+  referenceRange: "",
+};
+
+const STATUS_COLORS: Record<LabStatus, string> = {
+  pending: "secondary",
+  resulted: "default",
+  reviewed: "outline",
+} as const;
 
 export default function Labs() {
+  const queryClient = useQueryClient();
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [form, setForm] = useState<LabForm>(EMPTY_FORM);
+
   const { data: labs = [], isLoading } = useListLabs();
+  const createMutation = useCreateLab();
+  const updateMutation = useUpdateLab();
+
+  const invalidate = () =>
+    queryClient.invalidateQueries({ queryKey: getListLabsQueryKey() });
+
+  const openCreate = () => {
+    setForm(EMPTY_FORM);
+    setEditingId(null);
+    setDialogOpen(true);
+  };
+
+  const openEdit = (lab: (typeof labs)[number]) => {
+    setForm({
+      testName: lab.testName,
+      orderedBy: lab.orderedBy,
+      orderedDate: format(new Date(lab.orderedDate), "yyyy-MM-dd"),
+      status: lab.status as LabStatus,
+      resultValue: lab.resultValue ?? "",
+      resultUnit: lab.resultUnit ?? "",
+      referenceRange: lab.referenceRange ?? "",
+    });
+    setEditingId(lab.id);
+    setDialogOpen(true);
+  };
+
+  const handleSave = () => {
+    if (!form.testName || !form.orderedBy || !form.orderedDate) {
+      toast.error("Please fill in all required fields.");
+      return;
+    }
+    const payload = {
+      testName: form.testName,
+      orderedBy: form.orderedBy,
+      orderedDate: form.orderedDate,
+      status: form.status,
+      resultValue: form.resultValue || undefined,
+      resultUnit: form.resultUnit || undefined,
+      referenceRange: form.referenceRange || undefined,
+    };
+
+    if (editingId !== null) {
+      updateMutation.mutate(
+        { id: editingId, data: payload },
+        {
+          onSuccess: () => {
+            toast.success("Lab result updated.");
+            setDialogOpen(false);
+            invalidate();
+          },
+          onError: () => toast.error("Failed to update lab result."),
+        },
+      );
+    } else {
+      createMutation.mutate(
+        { data: payload },
+        {
+          onSuccess: () => {
+            toast.success("Lab result added.");
+            setDialogOpen(false);
+            invalidate();
+          },
+          onError: () => toast.error("Failed to add lab result."),
+        },
+      );
+    }
+  };
 
   if (isLoading) return <div className="p-6">Loading lab results...</div>;
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold tracking-tight">Lab Results</h1>
-      
+      <div className="flex justify-between items-center gap-4">
+        <h1 className="text-3xl font-bold tracking-tight">Lab Results</h1>
+        <Button onClick={openCreate}>
+          <Plus className="w-4 h-4 mr-1" />
+          Add Lab Result
+        </Button>
+      </div>
+
       <div className="grid gap-4 md:grid-cols-2">
         {labs.map((lab) => (
           <Card key={lab.id}>
             <CardHeader className="pb-2">
-              <CardTitle className="text-lg flex justify-between">
-                <span>{lab.testName}</span>
-                <span className="text-sm font-normal text-muted-foreground capitalize bg-muted px-2 py-1 rounded-full">
+              <CardTitle className="text-lg flex justify-between items-start">
+                <div className="flex items-center gap-2">
+                  <FlaskConical className="w-5 h-5 text-primary shrink-0" />
+                  <span>{lab.testName}</span>
+                </div>
+                <Badge variant={STATUS_COLORS[lab.status as LabStatus] as "secondary" | "default" | "outline"}>
                   {lab.status}
-                </span>
+                </Badge>
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">Result:</span>
                 <span className="font-medium">
-                  {lab.resultValue ? `${lab.resultValue} ${lab.resultUnit}` : 'Pending'}
+                  {lab.resultValue
+                    ? `${lab.resultValue} ${lab.resultUnit ?? ""}`.trim()
+                    : "Pending"}
                 </span>
               </div>
               {lab.referenceRange && (
@@ -43,15 +181,128 @@ export default function Labs() {
                 <span className="text-muted-foreground">Date:</span>
                 <span>{format(new Date(lab.orderedDate), "MMM d, yyyy")}</span>
               </div>
+              <div className="flex gap-2 pt-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => openEdit(lab)}
+                >
+                  <Pencil className="w-3 h-3 mr-1" />
+                  Edit
+                </Button>
+              </div>
             </CardContent>
           </Card>
         ))}
         {labs.length === 0 && (
-          <div className="col-span-full py-12 text-center text-muted-foreground">
-            No lab results found.
+          <div className="col-span-full py-12 text-center text-muted-foreground border rounded-lg">
+            No lab results found. Click "Add Lab Result" to add one.
           </div>
         )}
       </div>
+
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {editingId !== null ? "Edit Lab Result" : "Add Lab Result"}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="grid gap-4 py-2">
+            <div className="grid gap-1.5">
+              <Label>Test Name *</Label>
+              <Input
+                value={form.testName}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, testName: e.target.value }))
+                }
+                placeholder="Complete Blood Count"
+              />
+            </div>
+            <div className="grid gap-1.5">
+              <Label>Ordered By *</Label>
+              <Input
+                value={form.orderedBy}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, orderedBy: e.target.value }))
+                }
+                placeholder="Dr. Jane Smith"
+              />
+            </div>
+            <div className="grid gap-1.5">
+              <Label>Date Ordered *</Label>
+              <Input
+                type="date"
+                value={form.orderedDate}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, orderedDate: e.target.value }))
+                }
+              />
+            </div>
+            <div className="grid gap-1.5">
+              <Label>Status</Label>
+              <Select
+                value={form.status}
+                onValueChange={(v) =>
+                  setForm((f) => ({ ...f, status: v as LabStatus }))
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="pending">Pending</SelectItem>
+                  <SelectItem value="resulted">Resulted</SelectItem>
+                  <SelectItem value="reviewed">Reviewed</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-1.5">
+                <Label>Result Value</Label>
+                <Input
+                  value={form.resultValue}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, resultValue: e.target.value }))
+                  }
+                  placeholder="5.2"
+                />
+              </div>
+              <div className="grid gap-1.5">
+                <Label>Unit</Label>
+                <Input
+                  value={form.resultUnit}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, resultUnit: e.target.value }))
+                  }
+                  placeholder="mg/dL"
+                />
+              </div>
+            </div>
+            <div className="grid gap-1.5">
+              <Label>Reference Range</Label>
+              <Input
+                value={form.referenceRange}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, referenceRange: e.target.value }))
+                }
+                placeholder="4.5 – 5.5"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={handleSave}
+              disabled={createMutation.isPending || updateMutation.isPending}
+            >
+              {editingId !== null ? "Save Changes" : "Add Result"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

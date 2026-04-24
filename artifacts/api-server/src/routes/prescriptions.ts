@@ -84,7 +84,7 @@ router.patch("/prescriptions/:id", async (req, res, next) => {
   }
 });
 
-router.post("/prescriptions/:id/refill", async (req, res, next) => {
+router.post("/prescriptions/:id/request-refill", async (req, res, next) => {
   try {
     const { id } = RequestRefillParams.parse(req.params);
     const [row] = await db
@@ -102,7 +102,7 @@ router.post("/prescriptions/:id/refill", async (req, res, next) => {
   }
 });
 
-router.put("/prescriptions/:id/reminders", async (req, res, next) => {
+router.patch("/prescriptions/:id/reminders", async (req, res, next) => {
   try {
     const { id } = UpdatePrescriptionRemindersParams.parse(req.params);
     const body = UpdatePrescriptionRemindersBody.parse(req.body);

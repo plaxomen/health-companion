@@ -1,49 +1,465 @@
-import { useListPrescriptions } from "@workspace/api-client-react";
+import { useState } from "react";
+import {
+  useListPrescriptions,
+  useCreatePrescription,
+  useUpdatePrescription,
+  useRequestRefill,
+  useUpdatePrescriptionReminders,
+  getListPrescriptionsQueryKey,
+} from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Pill, Calendar, Repeat } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { format } from "date-fns";
+import { Pill, Calendar, Repeat, Plus, Pencil, RefreshCw, Bell, X } from "lucide-react";
+import { toast } from "sonner";
+
+type PrescriptionStatus = "active" | "past";
+
+interface PrescriptionForm {
+  medicationName: string;
+  dosage: string;
+  frequency: string;
+  prescriber: string;
+  startDate: string;
+  endDate: string;
+  status: PrescriptionStatus;
+  refillsRemaining: string;
+}
+
+const EMPTY_FORM: PrescriptionForm = {
+  medicationName: "",
+  dosage: "",
+  frequency: "",
+  prescriber: "",
+  startDate: "",
+  endDate: "",
+  status: "active",
+  refillsRemaining: "0",
+};
 
 export default function Prescriptions() {
-  const { data: prescriptions = [], isLoading } = useListPrescriptions();
+  const queryClient = useQueryClient();
+  const [statusFilter, setStatusFilter] = useState<PrescriptionStatus | "all">("all");
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [form, setForm] = useState<PrescriptionForm>(EMPTY_FORM);
+  const [reminderDialogId, setReminderDialogId] = useState<number | null>(null);
+  const [reminderTimes, setReminderTimes] = useState<string[]>([]);
+  const [newReminderTime, setNewReminderTime] = useState("08:00");
+
+  const { data: prescriptions = [], isLoading } = useListPrescriptions(
+    statusFilter !== "all" ? { status: statusFilter } : undefined,
+  );
+  const createMutation = useCreatePrescription();
+  const updateMutation = useUpdatePrescription();
+  const refillMutation = useRequestRefill();
+  const reminderMutation = useUpdatePrescriptionReminders();
+
+  const invalidate = () =>
+    queryClient.invalidateQueries({ queryKey: getListPrescriptionsQueryKey() });
+
+  const openCreate = () => {
+    setForm(EMPTY_FORM);
+    setEditingId(null);
+    setDialogOpen(true);
+  };
+
+  const openEdit = (rx: (typeof prescriptions)[number]) => {
+    setForm({
+      medicationName: rx.medicationName,
+      dosage: rx.dosage,
+      frequency: rx.frequency,
+      prescriber: rx.prescriber,
+      startDate: format(new Date(rx.startDate), "yyyy-MM-dd"),
+      endDate: rx.endDate ? format(new Date(rx.endDate), "yyyy-MM-dd") : "",
+      status: rx.status as PrescriptionStatus,
+      refillsRemaining: String(rx.refillsRemaining),
+    });
+    setEditingId(rx.id);
+    setDialogOpen(true);
+  };
+
+  const handleSave = () => {
+    if (!form.medicationName || !form.dosage || !form.frequency || !form.prescriber || !form.startDate) {
+      toast.error("Please fill in all required fields.");
+      return;
+    }
+    const payload = {
+      medicationName: form.medicationName,
+      dosage: form.dosage,
+      frequency: form.frequency,
+      prescriber: form.prescriber,
+      startDate: form.startDate,
+      endDate: form.endDate || undefined,
+      status: form.status,
+      refillsRemaining: parseInt(form.refillsRemaining, 10) || 0,
+    };
+
+    if (editingId !== null) {
+      updateMutation.mutate(
+        { id: editingId, data: payload },
+        {
+          onSuccess: () => {
+            toast.success("Prescription updated.");
+            setDialogOpen(false);
+            invalidate();
+          },
+          onError: () => toast.error("Failed to update prescription."),
+        },
+      );
+    } else {
+      createMutation.mutate(
+        { data: { ...payload, reminderTimes: [] } },
+        {
+          onSuccess: () => {
+            toast.success("Prescription added.");
+            setDialogOpen(false);
+            invalidate();
+          },
+          onError: () => toast.error("Failed to add prescription."),
+        },
+      );
+    }
+  };
+
+  const handleRefill = (id: number) => {
+    refillMutation.mutate(
+      { id },
+      {
+        onSuccess: () => {
+          toast.success("Refill requested.");
+          invalidate();
+        },
+        onError: () => toast.error("Failed to request refill."),
+      },
+    );
+  };
+
+  const openReminders = (rx: (typeof prescriptions)[number]) => {
+    setReminderDialogId(rx.id);
+    setReminderTimes([...(rx.reminderTimes as string[])]);
+  };
+
+  const handleSaveReminders = () => {
+    if (reminderDialogId === null) return;
+    reminderMutation.mutate(
+      { id: reminderDialogId, data: { reminderTimes } },
+      {
+        onSuccess: () => {
+          toast.success("Reminder times saved.");
+          setReminderDialogId(null);
+          invalidate();
+        },
+        onError: () => toast.error("Failed to save reminders."),
+      },
+    );
+  };
 
   if (isLoading) return <div className="p-6">Loading prescriptions...</div>;
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold tracking-tight">Prescriptions</h1>
-      
+      <div className="flex justify-between items-center gap-4 flex-wrap">
+        <h1 className="text-3xl font-bold tracking-tight">Prescriptions</h1>
+        <div className="flex items-center gap-2">
+          <Select
+            value={statusFilter}
+            onValueChange={(v) => setStatusFilter(v as PrescriptionStatus | "all")}
+          >
+            <SelectTrigger className="w-32">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All</SelectItem>
+              <SelectItem value="active">Active</SelectItem>
+              <SelectItem value="past">Past</SelectItem>
+            </SelectContent>
+          </Select>
+          <Button onClick={openCreate}>
+            <Plus className="w-4 h-4 mr-1" />
+            Add Prescription
+          </Button>
+        </div>
+      </div>
+
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {prescriptions.map((script) => (
-          <Card key={script.id}>
+        {prescriptions.map((rx) => (
+          <Card key={rx.id}>
             <CardHeader className="pb-2">
               <CardTitle className="text-lg flex justify-between items-start">
                 <div className="flex items-center gap-2">
-                  <Pill className="w-5 h-5 text-primary" />
-                  <span>{script.medicationName}</span>
+                  <Pill className="w-5 h-5 text-primary shrink-0" />
+                  <span>{rx.medicationName}</span>
                 </div>
-                <span className="text-xs px-2 py-1 bg-primary/10 text-primary rounded-full capitalize">
-                  {script.status}
-                </span>
+                <Badge
+                  variant={rx.status === "active" ? "default" : "secondary"}
+                >
+                  {rx.status}
+                </Badge>
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
-              <div className="text-lg font-medium">{script.dosage}</div>
+              <div className="text-base font-medium">{rx.dosage}</div>
               <div className="flex items-center text-sm text-muted-foreground">
-                <Repeat className="w-4 h-4 mr-2" />
-                {script.frequency}
+                <Repeat className="w-4 h-4 mr-2 shrink-0" />
+                {rx.frequency}
               </div>
               <div className="flex items-center text-sm text-muted-foreground">
-                <Calendar className="w-4 h-4 mr-2" />
-                Refills remaining: {script.refillsRemaining}
+                <Calendar className="w-4 h-4 mr-2 shrink-0" />
+                Refills remaining: {rx.refillsRemaining}
+              </div>
+              {(rx.reminderTimes as string[]).length > 0 && (
+                <div className="flex items-center text-sm text-muted-foreground flex-wrap gap-1">
+                  <Bell className="w-4 h-4 mr-1 shrink-0" />
+                  {(rx.reminderTimes as string[]).join(", ")}
+                </div>
+              )}
+              {rx.lastRefillRequestedAt && (
+                <p className="text-xs text-muted-foreground">
+                  Last refill requested:{" "}
+                  {format(new Date(rx.lastRefillRequestedAt), "MMM d, yyyy")}
+                </p>
+              )}
+              <div className="flex gap-2 pt-2 flex-wrap">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => openEdit(rx)}
+                >
+                  <Pencil className="w-3 h-3 mr-1" />
+                  Edit
+                </Button>
+                {rx.status === "active" && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => handleRefill(rx.id)}
+                    disabled={refillMutation.isPending}
+                  >
+                    <RefreshCw className="w-3 h-3 mr-1" />
+                    Refill
+                  </Button>
+                )}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => openReminders(rx)}
+                >
+                  <Bell className="w-3 h-3 mr-1" />
+                  Reminders
+                </Button>
               </div>
             </CardContent>
           </Card>
         ))}
         {prescriptions.length === 0 && (
-          <div className="col-span-full py-12 text-center text-muted-foreground">
+          <div className="col-span-full py-12 text-center text-muted-foreground border rounded-lg">
             No prescriptions found.
           </div>
         )}
       </div>
+
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {editingId !== null ? "Edit Prescription" : "Add Prescription"}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="grid gap-4 py-2">
+            <div className="grid gap-1.5">
+              <Label>Medication Name *</Label>
+              <Input
+                value={form.medicationName}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, medicationName: e.target.value }))
+                }
+                placeholder="Lisinopril"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-1.5">
+                <Label>Dosage *</Label>
+                <Input
+                  value={form.dosage}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, dosage: e.target.value }))
+                  }
+                  placeholder="10mg"
+                />
+              </div>
+              <div className="grid gap-1.5">
+                <Label>Refills Remaining</Label>
+                <Input
+                  type="number"
+                  min="0"
+                  value={form.refillsRemaining}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, refillsRemaining: e.target.value }))
+                  }
+                />
+              </div>
+            </div>
+            <div className="grid gap-1.5">
+              <Label>Frequency *</Label>
+              <Input
+                value={form.frequency}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, frequency: e.target.value }))
+                }
+                placeholder="Once daily"
+              />
+            </div>
+            <div className="grid gap-1.5">
+              <Label>Prescriber *</Label>
+              <Input
+                value={form.prescriber}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, prescriber: e.target.value }))
+                }
+                placeholder="Dr. Jane Smith"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-1.5">
+                <Label>Start Date *</Label>
+                <Input
+                  type="date"
+                  value={form.startDate}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, startDate: e.target.value }))
+                  }
+                />
+              </div>
+              <div className="grid gap-1.5">
+                <Label>End Date</Label>
+                <Input
+                  type="date"
+                  value={form.endDate}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, endDate: e.target.value }))
+                  }
+                />
+              </div>
+            </div>
+            <div className="grid gap-1.5">
+              <Label>Status</Label>
+              <Select
+                value={form.status}
+                onValueChange={(v) =>
+                  setForm((f) => ({ ...f, status: v as PrescriptionStatus }))
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="active">Active</SelectItem>
+                  <SelectItem value="past">Past</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={handleSave}
+              disabled={createMutation.isPending || updateMutation.isPending}
+            >
+              {editingId !== null ? "Save Changes" : "Add Prescription"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={reminderDialogId !== null}
+        onOpenChange={() => setReminderDialogId(null)}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Medication Reminder Times</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            <div className="flex gap-2">
+              <Input
+                type="time"
+                value={newReminderTime}
+                onChange={(e) => setNewReminderTime(e.target.value)}
+                className="flex-1"
+              />
+              <Button
+                variant="outline"
+                onClick={() => {
+                  if (newReminderTime && !reminderTimes.includes(newReminderTime)) {
+                    setReminderTimes((t) => [...t, newReminderTime].sort());
+                  }
+                }}
+              >
+                <Plus className="w-4 h-4" />
+              </Button>
+            </div>
+            <div className="space-y-2">
+              {reminderTimes.length === 0 && (
+                <p className="text-sm text-muted-foreground text-center py-2">
+                  No reminder times set.
+                </p>
+              )}
+              {reminderTimes.map((t) => (
+                <div
+                  key={t}
+                  className="flex items-center justify-between p-2 border rounded-md"
+                >
+                  <span className="text-sm font-medium">{t}</span>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() =>
+                      setReminderTimes((prev) => prev.filter((x) => x !== t))
+                    }
+                  >
+                    <X className="w-4 h-4" />
+                  </Button>
+                </div>
+              ))}
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setReminderDialogId(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleSaveReminders}
+              disabled={reminderMutation.isPending}
+            >
+              Save Reminders
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
