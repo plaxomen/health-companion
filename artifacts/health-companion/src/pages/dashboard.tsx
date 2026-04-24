@@ -1,7 +1,8 @@
 import { useGetDashboard } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Activity, Calendar, ClipboardList, Pill } from "lucide-react";
+import { Activity, Calendar, ClipboardList, Pill, AlertTriangle } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 
 const METRIC_LABELS: Record<string, string> = {
@@ -31,9 +32,26 @@ export default function Dashboard() {
     ([, value]) => value !== null,
   );
 
+  const hasOverdue =
+    dashboard.overdueMedicationsToday != null &&
+    dashboard.overdueMedicationsToday > 0;
+
   return (
     <div className="space-y-6">
       <h1 className="text-3xl font-bold tracking-tight">Health Summary</h1>
+
+      {hasOverdue && (
+        <div className="flex items-center gap-3 p-4 rounded-lg border border-destructive/30 bg-destructive/5 text-destructive">
+          <AlertTriangle className="w-5 h-5 shrink-0" />
+          <span className="font-medium">
+            {dashboard.overdueMedicationsToday} overdue{" "}
+            {dashboard.overdueMedicationsToday === 1
+              ? "medication"
+              : "medications"}{" "}
+            today — check your adherence log.
+          </span>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card>
@@ -54,6 +72,11 @@ export default function Dashboard() {
                   new Date(dashboard.nextAppointment.dateTime),
                   "MMM d, yyyy",
                 )}
+              </p>
+            )}
+            {dashboard.upcomingAppointmentsCount === 0 && (
+              <p className="text-xs text-muted-foreground mt-1">
+                No upcoming appointments
               </p>
             )}
           </CardContent>
@@ -91,20 +114,35 @@ export default function Dashboard() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card
+          className={
+            hasOverdue ? "border-destructive/50 bg-destructive/5" : ""
+          }
+        >
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium">
               Medication Adherence
             </CardTitle>
-            <Activity className="w-4 h-4 text-muted-foreground" />
+            <Activity
+              className={`w-4 h-4 ${hasOverdue ? "text-destructive" : "text-muted-foreground"}`}
+            />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <div
+              className={`text-2xl font-bold ${hasOverdue ? "text-destructive" : ""}`}
+            >
               {dashboard.adherenceRateThisMonth != null
                 ? `${Math.round(dashboard.adherenceRateThisMonth)}%`
                 : "N/A"}
             </div>
-            <p className="text-xs text-muted-foreground mt-1">Last 30 days</p>
+            <div className="flex items-center gap-2 mt-1">
+              <p className="text-xs text-muted-foreground">Last 30 days</p>
+              {hasOverdue && (
+                <Badge variant="destructive" className="text-xs py-0 h-4">
+                  {dashboard.overdueMedicationsToday} overdue today
+                </Badge>
+              )}
+            </div>
           </CardContent>
         </Card>
       </div>

@@ -3,8 +3,10 @@ import {
   useListPrescriptions,
   useCreatePrescription,
   useUpdatePrescription,
+  useDeletePrescription,
   useRequestRefill,
   useUpdatePrescriptionReminders,
+  useGetAdherenceSummary,
   getListPrescriptionsQueryKey,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -16,10 +18,21 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
 import {
   Select,
   SelectContent,
@@ -28,7 +41,18 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { format } from "date-fns";
-import { Pill, Calendar, Repeat, Plus, Pencil, RefreshCw, Bell, X } from "lucide-react";
+import {
+  Pill,
+  Calendar,
+  Repeat,
+  Plus,
+  Pencil,
+  Trash2,
+  RefreshCw,
+  Bell,
+  X,
+  Activity,
+} from "lucide-react";
 import { toast } from "sonner";
 
 type PrescriptionStatus = "active" | "past";
@@ -57,24 +81,34 @@ const EMPTY_FORM: PrescriptionForm = {
 
 export default function Prescriptions() {
   const queryClient = useQueryClient();
-  const [statusFilter, setStatusFilter] = useState<PrescriptionStatus | "all">("all");
+  const [statusFilter, setStatusFilter] = useState<PrescriptionStatus | "all">(
+    "all",
+  );
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState<PrescriptionForm>(EMPTY_FORM);
   const [reminderDialogId, setReminderDialogId] = useState<number | null>(null);
   const [reminderTimes, setReminderTimes] = useState<string[]>([]);
   const [newReminderTime, setNewReminderTime] = useState("08:00");
+  const [deleteId, setDeleteId] = useState<number | null>(null);
 
   const { data: prescriptions = [], isLoading } = useListPrescriptions(
     statusFilter !== "all" ? { status: statusFilter } : undefined,
   );
+  const { data: adherenceSummaries = [] } = useGetAdherenceSummary();
+
   const createMutation = useCreatePrescription();
   const updateMutation = useUpdatePrescription();
+  const deleteMutation = useDeletePrescription();
   const refillMutation = useRequestRefill();
   const reminderMutation = useUpdatePrescriptionReminders();
 
   const invalidate = () =>
     queryClient.invalidateQueries({ queryKey: getListPrescriptionsQueryKey() });
+
+  const adherenceMap = new Map(
+    adherenceSummaries.map((s) => [s.prescriptionId, s.adherenceRate]),
+  );
 
   const openCreate = () => {
     setForm(EMPTY_FORM);
@@ -98,7 +132,13 @@ export default function Prescriptions() {
   };
 
   const handleSave = () => {
-    if (!form.medicationName || !form.dosage || !form.frequency || !form.prescriber || !form.startDate) {
+    if (
+      !form.medicationName ||
+      !form.dosage ||
+      !form.frequency ||
+      !form.prescriber ||
+      !form.startDate
+    ) {
       toast.error("Please fill in all required fields.");
       return;
     }
@@ -138,6 +178,21 @@ export default function Prescriptions() {
         },
       );
     }
+  };
+
+  const handleDelete = () => {
+    if (deleteId === null) return;
+    deleteMutation.mutate(
+      { id: deleteId },
+      {
+        onSuccess: () => {
+          toast.success("Prescription deleted.");
+          setDeleteId(null);
+          invalidate();
+        },
+        onError: () => toast.error("Failed to delete prescription."),
+      },
+    );
   };
 
   const handleRefill = (id: number) => {
@@ -182,7 +237,9 @@ export default function Prescriptions() {
         <div className="flex items-center gap-2">
           <Select
             value={statusFilter}
-            onValueChange={(v) => setStatusFilter(v as PrescriptionStatus | "all")}
+            onValueChange={(v) =>
+              setStatusFilter(v as PrescriptionStatus | "all")
+            }
           >
             <SelectTrigger className="w-32">
               <SelectValue />
@@ -201,75 +258,111 @@ export default function Prescriptions() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {prescriptions.map((rx) => (
-          <Card key={rx.id}>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-lg flex justify-between items-start">
-                <div className="flex items-center gap-2">
-                  <Pill className="w-5 h-5 text-primary shrink-0" />
-                  <span>{rx.medicationName}</span>
+        {prescriptions.map((rx) => {
+          const adherenceRate = adherenceMap.get(rx.id);
+          return (
+            <Card key={rx.id}>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-lg flex justify-between items-start">
+                  <div className="flex items-center gap-2">
+                    <Pill className="w-5 h-5 text-primary shrink-0" />
+                    <span>{rx.medicationName}</span>
+                  </div>
+                  <Badge
+                    variant={rx.status === "active" ? "default" : "secondary"}
+                  >
+                    {rx.status}
+                  </Badge>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                <div className="text-base font-medium">{rx.dosage}</div>
+                <div className="flex items-center text-sm text-muted-foreground">
+                  <Repeat className="w-4 h-4 mr-2 shrink-0" />
+                  {rx.frequency}
                 </div>
-                <Badge
-                  variant={rx.status === "active" ? "default" : "secondary"}
-                >
-                  {rx.status}
-                </Badge>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              <div className="text-base font-medium">{rx.dosage}</div>
-              <div className="flex items-center text-sm text-muted-foreground">
-                <Repeat className="w-4 h-4 mr-2 shrink-0" />
-                {rx.frequency}
-              </div>
-              <div className="flex items-center text-sm text-muted-foreground">
-                <Calendar className="w-4 h-4 mr-2 shrink-0" />
-                Refills remaining: {rx.refillsRemaining}
-              </div>
-              {(rx.reminderTimes as string[]).length > 0 && (
-                <div className="flex items-center text-sm text-muted-foreground flex-wrap gap-1">
-                  <Bell className="w-4 h-4 mr-1 shrink-0" />
-                  {(rx.reminderTimes as string[]).join(", ")}
+                <div className="flex items-center text-sm text-muted-foreground">
+                  <Calendar className="w-4 h-4 mr-2 shrink-0" />
+                  Refills remaining: {rx.refillsRemaining}
                 </div>
-              )}
-              {rx.lastRefillRequestedAt && (
-                <p className="text-xs text-muted-foreground">
-                  Last refill requested:{" "}
-                  {format(new Date(rx.lastRefillRequestedAt), "MMM d, yyyy")}
-                </p>
-              )}
-              <div className="flex gap-2 pt-2 flex-wrap">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => openEdit(rx)}
-                >
-                  <Pencil className="w-3 h-3 mr-1" />
-                  Edit
-                </Button>
-                {rx.status === "active" && (
+                {adherenceRate != null && (
+                  <div className="space-y-1 pt-1">
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="flex items-center gap-1 text-muted-foreground">
+                        <Activity className="w-3 h-3" />
+                        Adherence (30 days)
+                      </span>
+                      <span
+                        className={`font-semibold ${
+                          adherenceRate >= 80
+                            ? "text-green-600"
+                            : adherenceRate >= 50
+                              ? "text-yellow-600"
+                              : "text-destructive"
+                        }`}
+                      >
+                        {Math.round(adherenceRate)}%
+                      </span>
+                    </div>
+                    <Progress value={adherenceRate} className="h-1.5" />
+                  </div>
+                )}
+                {(rx.reminderTimes as string[]).length > 0 && (
+                  <div className="flex items-center text-sm text-muted-foreground flex-wrap gap-1">
+                    <Bell className="w-4 h-4 mr-1 shrink-0" />
+                    {(rx.reminderTimes as string[]).join(", ")}
+                  </div>
+                )}
+                {rx.lastRefillRequestedAt && (
+                  <p className="text-xs text-muted-foreground">
+                    Last refill requested:{" "}
+                    {format(
+                      new Date(rx.lastRefillRequestedAt),
+                      "MMM d, yyyy",
+                    )}
+                  </p>
+                )}
+                <div className="flex gap-2 pt-2 flex-wrap">
                   <Button
                     size="sm"
                     variant="outline"
-                    onClick={() => handleRefill(rx.id)}
-                    disabled={refillMutation.isPending}
+                    onClick={() => openEdit(rx)}
                   >
-                    <RefreshCw className="w-3 h-3 mr-1" />
-                    Refill
+                    <Pencil className="w-3 h-3 mr-1" />
+                    Edit
                   </Button>
-                )}
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => openReminders(rx)}
-                >
-                  <Bell className="w-3 h-3 mr-1" />
-                  Reminders
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
+                  {rx.status === "active" && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleRefill(rx.id)}
+                      disabled={refillMutation.isPending}
+                    >
+                      <RefreshCw className="w-3 h-3 mr-1" />
+                      Refill
+                    </Button>
+                  )}
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => openReminders(rx)}
+                  >
+                    <Bell className="w-3 h-3 mr-1" />
+                    Reminders
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    aria-label="Delete prescription"
+                    onClick={() => setDeleteId(rx.id)}
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          );
+        })}
         {prescriptions.length === 0 && (
           <div className="col-span-full py-12 text-center text-muted-foreground border rounded-lg">
             No prescriptions found.
@@ -313,7 +406,10 @@ export default function Prescriptions() {
                   min="0"
                   value={form.refillsRemaining}
                   onChange={(e) =>
-                    setForm((f) => ({ ...f, refillsRemaining: e.target.value }))
+                    setForm((f) => ({
+                      ...f,
+                      refillsRemaining: e.target.value,
+                    }))
                   }
                 />
               </div>
@@ -411,8 +507,13 @@ export default function Prescriptions() {
               <Button
                 variant="outline"
                 onClick={() => {
-                  if (newReminderTime && !reminderTimes.includes(newReminderTime)) {
-                    setReminderTimes((t) => [...t, newReminderTime].sort());
+                  if (
+                    newReminderTime &&
+                    !reminderTimes.includes(newReminderTime)
+                  ) {
+                    setReminderTimes((t) =>
+                      [...t, newReminderTime].sort(),
+                    );
                   }
                 }}
               >
@@ -461,6 +562,30 @@ export default function Prescriptions() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <AlertDialog
+        open={deleteId !== null}
+        onOpenChange={() => setDeleteId(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Prescription</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. The prescription and its associated
+              adherence logs will be permanently deleted.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDelete}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

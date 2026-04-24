@@ -3,6 +3,7 @@ import {
   useListLabs,
   useCreateLab,
   useUpdateLab,
+  useDeleteLab,
   getListLabsQueryKey,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -14,6 +15,16 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -26,7 +37,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { format } from "date-fns";
-import { Plus, Pencil, FlaskConical } from "lucide-react";
+import { Plus, Pencil, Trash2, FlaskConical } from "lucide-react";
 import { toast } from "sonner";
 
 type LabStatus = "pending" | "resulted" | "reviewed";
@@ -51,21 +62,23 @@ const EMPTY_FORM: LabForm = {
   referenceRange: "",
 };
 
-const STATUS_COLORS: Record<LabStatus, string> = {
+const STATUS_COLORS: Record<LabStatus, "secondary" | "default" | "outline"> = {
   pending: "secondary",
   resulted: "default",
   reviewed: "outline",
-} as const;
+};
 
 export default function Labs() {
   const queryClient = useQueryClient();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState<LabForm>(EMPTY_FORM);
+  const [deleteId, setDeleteId] = useState<number | null>(null);
 
   const { data: labs = [], isLoading } = useListLabs();
   const createMutation = useCreateLab();
   const updateMutation = useUpdateLab();
+  const deleteMutation = useDeleteLab();
 
   const invalidate = () =>
     queryClient.invalidateQueries({ queryKey: getListLabsQueryKey() });
@@ -132,6 +145,21 @@ export default function Labs() {
     }
   };
 
+  const handleDelete = () => {
+    if (deleteId === null) return;
+    deleteMutation.mutate(
+      { id: deleteId },
+      {
+        onSuccess: () => {
+          toast.success("Lab result deleted.");
+          setDeleteId(null);
+          invalidate();
+        },
+        onError: () => toast.error("Failed to delete lab result."),
+      },
+    );
+  };
+
   if (isLoading) return <div className="p-6">Loading lab results...</div>;
 
   return (
@@ -153,7 +181,7 @@ export default function Labs() {
                   <FlaskConical className="w-5 h-5 text-primary shrink-0" />
                   <span>{lab.testName}</span>
                 </div>
-                <Badge variant={STATUS_COLORS[lab.status as LabStatus] as "secondary" | "default" | "outline"}>
+                <Badge variant={STATUS_COLORS[lab.status as LabStatus]}>
                   {lab.status}
                 </Badge>
               </CardTitle>
@@ -169,7 +197,9 @@ export default function Labs() {
               </div>
               {lab.referenceRange && (
                 <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Reference Range:</span>
+                  <span className="text-muted-foreground">
+                    Reference Range:
+                  </span>
                   <span>{lab.referenceRange}</span>
                 </div>
               )}
@@ -179,7 +209,9 @@ export default function Labs() {
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">Date:</span>
-                <span>{format(new Date(lab.orderedDate), "MMM d, yyyy")}</span>
+                <span>
+                  {format(new Date(lab.orderedDate), "MMM d, yyyy")}
+                </span>
               </div>
               <div className="flex gap-2 pt-2">
                 <Button
@@ -189,6 +221,15 @@ export default function Labs() {
                 >
                   <Pencil className="w-3 h-3 mr-1" />
                   Edit
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  aria-label="Delete lab result"
+                  onClick={() => setDeleteId(lab.id)}
+                >
+                  <Trash2 className="w-3 h-3 mr-1" />
+                  Delete
                 </Button>
               </div>
             </CardContent>
@@ -303,6 +344,30 @@ export default function Labs() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <AlertDialog
+        open={deleteId !== null}
+        onOpenChange={() => setDeleteId(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Lab Result</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. The lab result will be permanently
+              deleted.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDelete}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

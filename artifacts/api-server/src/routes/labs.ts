@@ -8,6 +8,7 @@ import {
   UpdateLabBody,
   GetLabParams,
   UpdateLabParams,
+  DeleteLabParams,
 } from "@workspace/api-zod";
 
 const router = Router();
@@ -73,6 +74,16 @@ router.patch("/labs/:id", async (req, res, next) => {
       .returning();
     if (!row) return res.status(404).json({ message: "Not found" });
     return res.json(row);
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.delete("/labs/:id", async (req, res, next) => {
+  try {
+    const { id } = DeleteLabParams.parse(req.params);
+    await db.delete(labs).where(eq(labs.id, id));
+    return res.status(204).send();
   } catch (err) {
     return next(err);
   }

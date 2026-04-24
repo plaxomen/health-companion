@@ -6,6 +6,9 @@ import {
   ListPharmaciesQueryParams,
   CreatePharmacyBody,
   GetPharmacyParams,
+  UpdatePharmacyParams,
+  UpdatePharmacyBody,
+  DeletePharmacyParams,
 } from "@workspace/api-zod";
 
 const router = Router();
@@ -66,6 +69,34 @@ router.get("/pharmacies/:id", async (req, res, next) => {
       .where(eq(pharmacies.id, id));
     if (!row) return res.status(404).json({ message: "Not found" });
     return res.json(row);
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.patch("/pharmacies/:id", async (req, res, next) => {
+  try {
+    const { id } = UpdatePharmacyParams.parse(req.params);
+    const body = UpdatePharmacyBody.parse(req.body);
+    const [row] = await db
+      .update(pharmacies)
+      .set({
+        ...body,
+      })
+      .where(eq(pharmacies.id, id))
+      .returning();
+    if (!row) return res.status(404).json({ message: "Not found" });
+    return res.json(row);
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.delete("/pharmacies/:id", async (req, res, next) => {
+  try {
+    const { id } = DeletePharmacyParams.parse(req.params);
+    await db.delete(pharmacies).where(eq(pharmacies.id, id));
+    return res.status(204).send();
   } catch (err) {
     return next(err);
   }

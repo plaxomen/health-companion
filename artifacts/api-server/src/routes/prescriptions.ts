@@ -11,6 +11,7 @@ import {
   RequestRefillParams,
   UpdatePrescriptionRemindersParams,
   UpdatePrescriptionRemindersBody,
+  DeletePrescriptionParams,
 } from "@workspace/api-zod";
 
 const router = Router();
@@ -116,6 +117,16 @@ router.patch("/prescriptions/:id/reminders", async (req, res, next) => {
       .returning();
     if (!row) return res.status(404).json({ message: "Not found" });
     return res.json(row);
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.delete("/prescriptions/:id", async (req, res, next) => {
+  try {
+    const { id } = DeletePrescriptionParams.parse(req.params);
+    await db.delete(prescriptions).where(eq(prescriptions.id, id));
+    return res.status(204).send();
   } catch (err) {
     return next(err);
   }

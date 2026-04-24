@@ -297,6 +297,13 @@ export const UpdateLabResponse = zod.object({
 });
 
 /**
+ * @summary Delete a lab result
+ */
+export const DeleteLabParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+/**
  * @summary List prescriptions
  */
 export const ListPrescriptionsQueryParams = zod.object({
@@ -402,6 +409,13 @@ export const UpdatePrescriptionResponse = zod.object({
   lastRefillRequestedAt: zod.coerce.date().nullable(),
   createdAt: zod.coerce.date(),
   updatedAt: zod.coerce.date(),
+});
+
+/**
+ * @summary Delete a prescription
+ */
+export const DeletePrescriptionParams = zod.object({
+  id: zod.coerce.number(),
 });
 
 /**
@@ -565,6 +579,52 @@ export const GetPharmacyResponse = zod.object({
   longitude: zod.number(),
   acceptsInsurance: zod.boolean(),
   createdAt: zod.coerce.date(),
+});
+
+/**
+ * @summary Update a pharmacy
+ */
+export const UpdatePharmacyParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const updatePharmacyBodyAcceptsInsuranceDefault = true;
+
+export const UpdatePharmacyBody = zod.object({
+  name: zod.string(),
+  address: zod.string(),
+  city: zod.string(),
+  state: zod.string(),
+  zip: zod.string(),
+  phone: zod.string(),
+  hours: zod.string().nullish(),
+  latitude: zod.number(),
+  longitude: zod.number(),
+  acceptsInsurance: zod
+    .boolean()
+    .default(updatePharmacyBodyAcceptsInsuranceDefault),
+});
+
+export const UpdatePharmacyResponse = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  address: zod.string(),
+  city: zod.string(),
+  state: zod.string(),
+  zip: zod.string(),
+  phone: zod.string(),
+  hours: zod.string().nullable(),
+  latitude: zod.number(),
+  longitude: zod.number(),
+  acceptsInsurance: zod.boolean(),
+  createdAt: zod.coerce.date(),
+});
+
+/**
+ * @summary Delete a pharmacy
+ */
+export const DeletePharmacyParams = zod.object({
+  id: zod.coerce.number(),
 });
 
 /**

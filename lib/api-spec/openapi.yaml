@@ -241,6 +241,19 @@ paths:
                 $ref: "#/components/schemas/LabResult"
         "404":
           description: Not found
+    delete:
+      operationId: deleteLab
+      tags: [labs]
+      summary: Delete a lab result
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
 
   # ─── Prescriptions ─────────────────────────────────────────────────────────
   /prescriptions:
@@ -326,6 +339,19 @@ paths:
                 $ref: "#/components/schemas/Prescription"
         "404":
           description: Not found
+    delete:
+      operationId: deletePrescription
+      tags: [prescriptions]
+      summary: Delete a prescription
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
 
   /prescriptions/{id}/request-refill:
     post:
@@ -495,6 +521,44 @@ paths:
                 $ref: "#/components/schemas/Pharmacy"
         "404":
           description: Not found
+    patch:
+      operationId: updatePharmacy
+      tags: [pharmacies]
+      summary: Update a pharmacy
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePharmacyBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pharmacy"
+        "404":
+          description: Not found
+    delete:
+      operationId: deletePharmacy
+      tags: [pharmacies]
+      summary: Delete a pharmacy
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
 
   # ─── Care Team ────────────────────────────────────────────────────────────
   /care-team:

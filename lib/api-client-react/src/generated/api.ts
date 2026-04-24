@@ -993,6 +993,90 @@ export const useUpdateLab = <
 };
 
 /**
+ * @summary Delete a lab result
+ */
+export const getDeleteLabUrl = (id: number) => {
+  return `/api/labs/${id}`;
+};
+
+export const deleteLab = async (
+  id: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteLabUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteLabMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteLab>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteLab>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deleteLab"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteLab>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteLab(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteLabMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteLab>>
+>;
+
+export type DeleteLabMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Delete a lab result
+ */
+export const useDeleteLab = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteLab>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteLab>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeleteLabMutationOptions(options));
+};
+
+/**
  * @summary List prescriptions
  */
 export const getListPrescriptionsUrl = (params?: ListPrescriptionsParams) => {
@@ -1347,6 +1431,90 @@ export const useUpdatePrescription = <
   TContext
 > => {
   return useMutation(getUpdatePrescriptionMutationOptions(options));
+};
+
+/**
+ * @summary Delete a prescription
+ */
+export const getDeletePrescriptionUrl = (id: number) => {
+  return `/api/prescriptions/${id}`;
+};
+
+export const deletePrescription = async (
+  id: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeletePrescriptionUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeletePrescriptionMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deletePrescription>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deletePrescription>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deletePrescription"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deletePrescription>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deletePrescription(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeletePrescriptionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deletePrescription>>
+>;
+
+export type DeletePrescriptionMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Delete a prescription
+ */
+export const useDeletePrescription = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deletePrescription>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deletePrescription>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeletePrescriptionMutationOptions(options));
 };
 
 /**
@@ -2042,6 +2210,177 @@ export function useGetPharmacy<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Update a pharmacy
+ */
+export const getUpdatePharmacyUrl = (id: number) => {
+  return `/api/pharmacies/${id}`;
+};
+
+export const updatePharmacy = async (
+  id: number,
+  createPharmacyBody: CreatePharmacyBody,
+  options?: RequestInit,
+): Promise<Pharmacy> => {
+  return customFetch<Pharmacy>(getUpdatePharmacyUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createPharmacyBody),
+  });
+};
+
+export const getUpdatePharmacyMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updatePharmacy>>,
+    TError,
+    { id: number; data: BodyType<CreatePharmacyBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updatePharmacy>>,
+  TError,
+  { id: number; data: BodyType<CreatePharmacyBody> },
+  TContext
+> => {
+  const mutationKey = ["updatePharmacy"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updatePharmacy>>,
+    { id: number; data: BodyType<CreatePharmacyBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updatePharmacy(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdatePharmacyMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updatePharmacy>>
+>;
+export type UpdatePharmacyMutationBody = BodyType<CreatePharmacyBody>;
+export type UpdatePharmacyMutationError = ErrorType<void>;
+
+/**
+ * @summary Update a pharmacy
+ */
+export const useUpdatePharmacy = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updatePharmacy>>,
+    TError,
+    { id: number; data: BodyType<CreatePharmacyBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updatePharmacy>>,
+  TError,
+  { id: number; data: BodyType<CreatePharmacyBody> },
+  TContext
+> => {
+  return useMutation(getUpdatePharmacyMutationOptions(options));
+};
+
+/**
+ * @summary Delete a pharmacy
+ */
+export const getDeletePharmacyUrl = (id: number) => {
+  return `/api/pharmacies/${id}`;
+};
+
+export const deletePharmacy = async (
+  id: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeletePharmacyUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeletePharmacyMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deletePharmacy>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deletePharmacy>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deletePharmacy"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deletePharmacy>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deletePharmacy(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeletePharmacyMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deletePharmacy>>
+>;
+
+export type DeletePharmacyMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Delete a pharmacy
+ */
+export const useDeletePharmacy = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deletePharmacy>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deletePharmacy>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeletePharmacyMutationOptions(options));
+};
 
 /**
  * @summary List care team providers
