@@ -19,9 +19,9 @@ router.get("/labs", async (req, res, next) => {
     if (query.status) {
       rows = rows.filter((r) => r.status === query.status);
     }
-    res.json(rows);
+    return res.json(rows);
   } catch (err) {
-    next(err);
+    return next(err);
   }
 });
 
@@ -42,9 +42,9 @@ router.post("/labs", async (req, res, next) => {
         notes: body.notes ?? null,
       })
       .returning();
-    res.status(201).json(row);
+    return res.status(201).json(row);
   } catch (err) {
-    next(err);
+    return next(err);
   }
 });
 
@@ -53,9 +53,9 @@ router.get("/labs/:id", async (req, res, next) => {
     const { id } = GetLabParams.parse(req.params);
     const [row] = await db.select().from(labs).where(eq(labs.id, id));
     if (!row) return res.status(404).json({ message: "Not found" });
-    res.json(row);
+    return res.json(row);
   } catch (err) {
-    next(err);
+    return next(err);
   }
 });
 
@@ -72,9 +72,9 @@ router.patch("/labs/:id", async (req, res, next) => {
       .where(eq(labs.id, id))
       .returning();
     if (!row) return res.status(404).json({ message: "Not found" });
-    res.json(row);
+    return res.json(row);
   } catch (err) {
-    next(err);
+    return next(err);
   }
 });
 

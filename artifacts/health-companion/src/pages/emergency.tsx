@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   useGetEmergencyProfile,
   useUpsertEmergencyProfile,
+  useListPrescriptions,
   getGetEmergencyProfileQueryKey,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -57,6 +58,7 @@ export default function Emergency() {
   });
 
   const { data: profile, isLoading } = useGetEmergencyProfile();
+  const { data: activePrescriptions = [] } = useListPrescriptions({ status: "active" });
   const upsertMutation = useUpsertEmergencyProfile();
 
   const openEdit = () => {
@@ -248,6 +250,33 @@ export default function Emergency() {
                 </div>
               </CardContent>
             </Card>
+
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-lg">Current Medications</CardTitle>
+              </CardHeader>
+              <CardContent className="pt-2">
+                {activePrescriptions.length > 0 ? (
+                  <div className="space-y-2">
+                    {activePrescriptions.map((rx) => (
+                      <div
+                        key={rx.id}
+                        className="flex justify-between items-center py-1.5 border-b last:border-0 text-sm"
+                      >
+                        <span className="font-medium">{rx.medicationName}</span>
+                        <span className="text-muted-foreground text-xs">
+                          {rx.dosage} · {rx.frequency}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    No active medications.
+                  </p>
+                )}
+              </CardContent>
+            </Card>
           </div>
         </div>
       )}
@@ -382,6 +411,7 @@ export default function Emergency() {
                     <Button
                       size="sm"
                       variant="ghost"
+                      aria-label={`Remove contact ${contact.name}`}
                       onClick={() =>
                         setForm((f) => ({
                           ...f,

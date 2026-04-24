@@ -18,9 +18,9 @@ router.get("/care-team", async (req, res, next) => {
       .select()
       .from(careTeamProviders)
       .orderBy(careTeamProviders.name);
-    res.json(rows);
+    return res.json(rows);
   } catch (err) {
-    next(err);
+    return next(err);
   }
 });
 
@@ -43,9 +43,9 @@ router.post("/care-team", async (req, res, next) => {
         notes: body.notes ?? null,
       })
       .returning();
-    res.status(201).json(row);
+    return res.status(201).json(row);
   } catch (err) {
-    next(err);
+    return next(err);
   }
 });
 
@@ -57,9 +57,9 @@ router.get("/care-team/:id", async (req, res, next) => {
       .from(careTeamProviders)
       .where(eq(careTeamProviders.id, id));
     if (!row) return res.status(404).json({ message: "Not found" });
-    res.json(row);
+    return res.json(row);
   } catch (err) {
-    next(err);
+    return next(err);
   }
 });
 
@@ -76,9 +76,9 @@ router.patch("/care-team/:id", async (req, res, next) => {
       .where(eq(careTeamProviders.id, id))
       .returning();
     if (!row) return res.status(404).json({ message: "Not found" });
-    res.json(row);
+    return res.json(row);
   } catch (err) {
-    next(err);
+    return next(err);
   }
 });
 
@@ -86,9 +86,9 @@ router.delete("/care-team/:id", async (req, res, next) => {
   try {
     const { id } = DeleteCareTeamProviderParams.parse(req.params);
     await db.delete(careTeamProviders).where(eq(careTeamProviders.id, id));
-    res.status(204).send();
+    return res.status(204).send();
   } catch (err) {
-    next(err);
+    return next(err);
   }
 });
 

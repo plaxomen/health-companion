@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
 import { pharmacies } from "@workspace/db/schema";
-import { eq, ilike, or } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import {
   ListPharmaciesQueryParams,
   CreatePharmacyBody,
@@ -20,15 +20,16 @@ router.get("/pharmacies", async (req, res, next) => {
         (r) =>
           r.name.toLowerCase().includes(s) ||
           r.city.toLowerCase().includes(s) ||
-          r.address.toLowerCase().includes(s),
+          r.address.toLowerCase().includes(s) ||
+          r.zip.toLowerCase().includes(s),
       );
     }
     if (query.zip) {
       rows = rows.filter((r) => r.zip === query.zip);
     }
-    res.json(rows);
+    return res.json(rows);
   } catch (err) {
-    next(err);
+    return next(err);
   }
 });
 
@@ -50,9 +51,9 @@ router.post("/pharmacies", async (req, res, next) => {
         acceptsInsurance: body.acceptsInsurance ?? true,
       })
       .returning();
-    res.status(201).json(row);
+    return res.status(201).json(row);
   } catch (err) {
-    next(err);
+    return next(err);
   }
 });
 
@@ -64,9 +65,9 @@ router.get("/pharmacies/:id", async (req, res, next) => {
       .from(pharmacies)
       .where(eq(pharmacies.id, id));
     if (!row) return res.status(404).json({ message: "Not found" });
-    res.json(row);
+    return res.json(row);
   } catch (err) {
-    next(err);
+    return next(err);
   }
 });
 

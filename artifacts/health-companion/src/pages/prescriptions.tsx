@@ -434,6 +434,7 @@ export default function Prescriptions() {
                   <Button
                     size="sm"
                     variant="ghost"
+                    aria-label={`Remove reminder at ${t}`}
                     onClick={() =>
                       setReminderTimes((prev) => prev.filter((x) => x !== t))
                     }

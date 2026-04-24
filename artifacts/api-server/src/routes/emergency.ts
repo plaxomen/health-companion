@@ -15,9 +15,9 @@ router.get("/emergency-profile", async (req, res, next) => {
         .returning();
       return res.json(created);
     }
-    res.json(rows[0]);
+    return res.json(rows[0]);
   } catch (err) {
-    next(err);
+    return next(err);
   }
 });
 
@@ -56,9 +56,9 @@ router.put("/emergency-profile", async (req, res, next) => {
         updatedAt: new Date(),
       })
       .returning();
-    res.json(row);
+    return res.json(row);
   } catch (err) {
-    next(err);
+    return next(err);
   }
 });
 

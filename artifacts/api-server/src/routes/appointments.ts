@@ -20,9 +20,9 @@ router.get("/appointments", async (req, res, next) => {
     if (query.status) {
       rows = rows.filter((r) => r.status === query.status);
     }
-    res.json(rows);
+    return res.json(rows);
   } catch (err) {
-    next(err);
+    return next(err);
   }
 });
 
@@ -40,9 +40,9 @@ router.post("/appointments", async (req, res, next) => {
         notes: body.notes ?? null,
       })
       .returning();
-    res.status(201).json(row);
+    return res.status(201).json(row);
   } catch (err) {
-    next(err);
+    return next(err);
   }
 });
 
@@ -54,9 +54,9 @@ router.get("/appointments/:id", async (req, res, next) => {
       .from(appointments)
       .where(eq(appointments.id, id));
     if (!row) return res.status(404).json({ message: "Not found" });
-    res.json(row);
+    return res.json(row);
   } catch (err) {
-    next(err);
+    return next(err);
   }
 });
 
@@ -73,9 +73,9 @@ router.patch("/appointments/:id", async (req, res, next) => {
       .where(eq(appointments.id, id))
       .returning();
     if (!row) return res.status(404).json({ message: "Not found" });
-    res.json(row);
+    return res.json(row);
   } catch (err) {
-    next(err);
+    return next(err);
   }
 });
 
@@ -83,9 +83,9 @@ router.delete("/appointments/:id", async (req, res, next) => {
   try {
     const { id } = DeleteAppointmentParams.parse(req.params);
     await db.delete(appointments).where(eq(appointments.id, id));
-    res.status(204).send();
+    return res.status(204).send();
   } catch (err) {
-    next(err);
+    return next(err);
   }
 });
 

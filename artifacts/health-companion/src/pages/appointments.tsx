@@ -221,6 +221,7 @@ export default function Appointments() {
                   size="sm"
                   variant="outline"
                   className="text-destructive hover:text-destructive"
+                  aria-label="Delete appointment"
                   onClick={() => setDeleteConfirmId(apt.id)}
                 >
                   <Trash2 className="w-3 h-3" />

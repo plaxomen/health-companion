@@ -22,9 +22,9 @@ router.get("/prescriptions", async (req, res, next) => {
     if (query.status) {
       rows = rows.filter((r) => r.status === query.status);
     }
-    res.json(rows);
+    return res.json(rows);
   } catch (err) {
-    next(err);
+    return next(err);
   }
 });
 
@@ -45,9 +45,9 @@ router.post("/prescriptions", async (req, res, next) => {
         reminderTimes: body.reminderTimes ?? [],
       })
       .returning();
-    res.status(201).json(row);
+    return res.status(201).json(row);
   } catch (err) {
-    next(err);
+    return next(err);
   }
 });
 
@@ -59,9 +59,9 @@ router.get("/prescriptions/:id", async (req, res, next) => {
       .from(prescriptions)
       .where(eq(prescriptions.id, id));
     if (!row) return res.status(404).json({ message: "Not found" });
-    res.json(row);
+    return res.json(row);
   } catch (err) {
-    next(err);
+    return next(err);
   }
 });
 
@@ -78,9 +78,9 @@ router.patch("/prescriptions/:id", async (req, res, next) => {
       .where(eq(prescriptions.id, id))
       .returning();
     if (!row) return res.status(404).json({ message: "Not found" });
-    res.json(row);
+    return res.json(row);
   } catch (err) {
-    next(err);
+    return next(err);
   }
 });
 
@@ -96,9 +96,9 @@ router.post("/prescriptions/:id/request-refill", async (req, res, next) => {
       .where(eq(prescriptions.id, id))
       .returning();
     if (!row) return res.status(404).json({ message: "Not found" });
-    res.json(row);
+    return res.json(row);
   } catch (err) {
-    next(err);
+    return next(err);
   }
 });
 
@@ -115,9 +115,9 @@ router.patch("/prescriptions/:id/reminders", async (req, res, next) => {
       .where(eq(prescriptions.id, id))
       .returning();
     if (!row) return res.status(404).json({ message: "Not found" });
-    res.json(row);
+    return res.json(row);
   } catch (err) {
-    next(err);
+    return next(err);
   }
 });
 

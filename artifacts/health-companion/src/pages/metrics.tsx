@@ -267,6 +267,7 @@ export default function Metrics() {
                     <Button
                       size="sm"
                       variant="ghost"
+                      aria-label="Delete metric"
                       className="h-5 w-5 p-0 text-muted-foreground hover:text-destructive"
                       onClick={() => handleDelete(m.id)}
                     >

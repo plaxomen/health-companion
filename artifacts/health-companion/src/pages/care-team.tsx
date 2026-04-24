@@ -18,7 +18,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Phone, MapPin, Building, UserCircle, Plus, Pencil, Trash2 } from "lucide-react";
+import { Phone, MapPin, Building, UserCircle, Plus, Pencil, Trash2, Navigation } from "lucide-react";
 import { toast } from "sonner";
 
 interface ProviderForm {
@@ -169,14 +169,31 @@ export default function CareTeam() {
                 <Building className="w-4 h-4 mr-2 shrink-0" />
                 {provider.clinicName}
               </div>
-              <div className="flex items-center text-muted-foreground">
-                <Phone className="w-4 h-4 mr-2 shrink-0" />
-                {provider.phone}
-              </div>
-              <div className="flex items-center text-muted-foreground">
-                <MapPin className="w-4 h-4 mr-2 shrink-0" />
-                {provider.city}, {provider.state}
-              </div>
+              {provider.phone && (
+                <a
+                  href={`tel:${provider.phone}`}
+                  className="flex items-center text-muted-foreground hover:text-primary transition-colors"
+                >
+                  <Phone className="w-4 h-4 mr-2 shrink-0" />
+                  {provider.phone}
+                </a>
+              )}
+              {(provider.city || provider.address) && (
+                <a
+                  href={`https://maps.google.com/?q=${encodeURIComponent(
+                    [provider.address, provider.city, provider.state]
+                      .filter(Boolean)
+                      .join(", "),
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center text-muted-foreground hover:text-primary transition-colors"
+                >
+                  <MapPin className="w-4 h-4 mr-2 shrink-0" />
+                  {provider.city}, {provider.state}
+                  <Navigation className="w-3 h-3 ml-1 opacity-60" />
+                </a>
+              )}
               {provider.notes && (
                 <div className="text-muted-foreground text-xs italic truncate">
                   {provider.notes}
@@ -196,6 +213,7 @@ export default function CareTeam() {
                   size="sm"
                   variant="outline"
                   className="text-destructive hover:text-destructive"
+                  aria-label="Remove provider"
                   onClick={() => setDeleteConfirmId(provider.id)}
                 >
                   <Trash2 className="w-3 h-3" />
