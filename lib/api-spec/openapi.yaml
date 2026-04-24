@@ -3,20 +3,38 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Health Companion API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
-    description: Health operations
+    description: Health check
+  - name: dashboard
+    description: Dashboard summary
+  - name: appointments
+    description: Appointments management
+  - name: labs
+    description: Lab requests and results
+  - name: prescriptions
+    description: Prescriptions management
+  - name: adherence
+    description: Medication adherence tracking
+  - name: pharmacies
+    description: Pharmacy locator
+  - name: careTeam
+    description: Care team directory
+  - name: emergencyProfile
+    description: Emergency medical profile
+  - name: metrics
+    description: Health metrics tracker
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +42,658 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # ─── Dashboard ────────────────────────────────────────────────────────────
+  /dashboard:
+    get:
+      operationId: getDashboard
+      tags: [dashboard]
+      summary: Get dashboard summary
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  # ─── Appointments ─────────────────────────────────────────────────────────
+  /appointments:
+    get:
+      operationId: listAppointments
+      tags: [appointments]
+      summary: List all appointments
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [upcoming, past, cancelled]
+      responses:
+        "200":
+          description: List of appointments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Appointment"
+    post:
+      operationId: createAppointment
+      tags: [appointments]
+      summary: Create an appointment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAppointmentBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Appointment"
+
+  /appointments/{id}:
+    get:
+      operationId: getAppointment
+      tags: [appointments]
+      summary: Get an appointment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Appointment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Appointment"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateAppointment
+      tags: [appointments]
+      summary: Update an appointment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateAppointmentBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Appointment"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteAppointment
+      tags: [appointments]
+      summary: Delete an appointment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
+  # ─── Labs ──────────────────────────────────────────────────────────────────
+  /labs:
+    get:
+      operationId: listLabs
+      tags: [labs]
+      summary: List lab requests and results
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, resulted, reviewed]
+      responses:
+        "200":
+          description: List of labs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LabResult"
+    post:
+      operationId: createLab
+      tags: [labs]
+      summary: Create a lab request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateLabBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LabResult"
+
+  /labs/{id}:
+    get:
+      operationId: getLab
+      tags: [labs]
+      summary: Get a lab result
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Lab result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LabResult"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateLab
+      tags: [labs]
+      summary: Update a lab result
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateLabBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LabResult"
+        "404":
+          description: Not found
+
+  # ─── Prescriptions ─────────────────────────────────────────────────────────
+  /prescriptions:
+    get:
+      operationId: listPrescriptions
+      tags: [prescriptions]
+      summary: List prescriptions
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [active, past]
+      responses:
+        "200":
+          description: List of prescriptions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Prescription"
+    post:
+      operationId: createPrescription
+      tags: [prescriptions]
+      summary: Create a prescription record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePrescriptionBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Prescription"
+
+  /prescriptions/{id}:
+    get:
+      operationId: getPrescription
+      tags: [prescriptions]
+      summary: Get a prescription
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Prescription
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Prescription"
+        "404":
+          description: Not found
+    patch:
+      operationId: updatePrescription
+      tags: [prescriptions]
+      summary: Update a prescription
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePrescriptionBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Prescription"
+        "404":
+          description: Not found
+
+  /prescriptions/{id}/request-refill:
+    post:
+      operationId: requestRefill
+      tags: [prescriptions]
+      summary: Request a prescription refill
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Refill requested
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Prescription"
+        "404":
+          description: Not found
+
+  /prescriptions/{id}/reminders:
+    patch:
+      operationId: updatePrescriptionReminders
+      tags: [prescriptions]
+      summary: Update medication reminder times
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateRemindersBody"
+      responses:
+        "200":
+          description: Reminders updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Prescription"
+        "404":
+          description: Not found
+
+  # ─── Adherence ────────────────────────────────────────────────────────────
+  /adherence:
+    get:
+      operationId: listAdherence
+      tags: [adherence]
+      summary: List adherence log entries
+      parameters:
+        - name: prescriptionId
+          in: query
+          schema:
+            type: integer
+        - name: date
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Adherence logs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdherenceLog"
+    post:
+      operationId: logAdherence
+      tags: [adherence]
+      summary: Log a dose taken or skipped
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAdherenceBody"
+      responses:
+        "201":
+          description: Logged
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdherenceLog"
+
+  /adherence/summary:
+    get:
+      operationId: getAdherenceSummary
+      tags: [adherence]
+      summary: Get adherence rate summary per prescription
+      responses:
+        "200":
+          description: Adherence summary
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdherenceSummary"
+
+  # ─── Pharmacies ───────────────────────────────────────────────────────────
+  /pharmacies:
+    get:
+      operationId: listPharmacies
+      tags: [pharmacies]
+      summary: List pharmacies
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: zip
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of pharmacies
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Pharmacy"
+    post:
+      operationId: createPharmacy
+      tags: [pharmacies]
+      summary: Add a pharmacy
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePharmacyBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pharmacy"
+
+  /pharmacies/{id}:
+    get:
+      operationId: getPharmacy
+      tags: [pharmacies]
+      summary: Get a pharmacy
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Pharmacy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pharmacy"
+        "404":
+          description: Not found
+
+  # ─── Care Team ────────────────────────────────────────────────────────────
+  /care-team:
+    get:
+      operationId: listCareTeam
+      tags: [careTeam]
+      summary: List care team providers
+      responses:
+        "200":
+          description: List of providers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CareTeamProvider"
+    post:
+      operationId: createCareTeamProvider
+      tags: [careTeam]
+      summary: Add a care team provider
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCareTeamProviderBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CareTeamProvider"
+
+  /care-team/{id}:
+    get:
+      operationId: getCareTeamProvider
+      tags: [careTeam]
+      summary: Get a care team provider
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Provider
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CareTeamProvider"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateCareTeamProvider
+      tags: [careTeam]
+      summary: Update a care team provider
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCareTeamProviderBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CareTeamProvider"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteCareTeamProvider
+      tags: [careTeam]
+      summary: Delete a care team provider
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
+  # ─── Emergency Profile ────────────────────────────────────────────────────
+  /emergency-profile:
+    get:
+      operationId: getEmergencyProfile
+      tags: [emergencyProfile]
+      summary: Get the emergency medical profile
+      responses:
+        "200":
+          description: Emergency profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmergencyProfile"
+    put:
+      operationId: upsertEmergencyProfile
+      tags: [emergencyProfile]
+      summary: Create or update the emergency medical profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpsertEmergencyProfileBody"
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmergencyProfile"
+
+  # ─── Health Metrics ───────────────────────────────────────────────────────
+  /metrics:
+    get:
+      operationId: listMetrics
+      tags: [metrics]
+      summary: List health metrics
+      parameters:
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [blood_pressure, weight, blood_sugar, heart_rate]
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of metrics
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HealthMetric"
+    post:
+      operationId: createMetric
+      tags: [metrics]
+      summary: Log a health metric
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateMetricBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthMetric"
+
+  /metrics/{id}:
+    delete:
+      operationId: deleteMetric
+      tags: [metrics]
+      summary: Delete a health metric entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
+  /metrics/latest:
+    get:
+      operationId: getLatestMetrics
+      tags: [metrics]
+      summary: Get the most recent reading of each metric type
+      responses:
+        "200":
+          description: Latest metrics by type
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LatestMetrics"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +704,744 @@ components:
       required:
         - status
 
+    # ─── Dashboard ─────────────────────────────────────────────────────────
+    DashboardSummary:
+      type: object
+      properties:
+        upcomingAppointmentsCount:
+          type: integer
+        nextAppointment:
+          $ref: "#/components/schemas/Appointment"
+          nullable: true
+        activePrescriptionsCount:
+          type: integer
+        pendingLabsCount:
+          type: integer
+        overdueMedicationsToday:
+          type: integer
+        latestMetrics:
+          $ref: "#/components/schemas/LatestMetrics"
+        adherenceRateThisMonth:
+          type: ["number", "null"]
+      required:
+        - upcomingAppointmentsCount
+        - activePrescriptionsCount
+        - pendingLabsCount
+        - overdueMedicationsToday
+        - latestMetrics
+        - adherenceRateThisMonth
+
+    # ─── Appointments ───────────────────────────────────────────────────────
+    Appointment:
+      type: object
+      properties:
+        id:
+          type: integer
+        providerName:
+          type: string
+        specialty:
+          type: string
+        location:
+          type: string
+        dateTime:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [upcoming, past, cancelled]
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - providerName
+        - specialty
+        - location
+        - dateTime
+        - status
+        - notes
+        - createdAt
+        - updatedAt
+
+    CreateAppointmentBody:
+      type: object
+      properties:
+        providerName:
+          type: string
+        specialty:
+          type: string
+        location:
+          type: string
+        dateTime:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [upcoming, past, cancelled]
+          default: upcoming
+        notes:
+          type: ["string", "null"]
+      required:
+        - providerName
+        - specialty
+        - location
+        - dateTime
+
+    UpdateAppointmentBody:
+      type: object
+      properties:
+        providerName:
+          type: string
+        specialty:
+          type: string
+        location:
+          type: string
+        dateTime:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [upcoming, past, cancelled]
+        notes:
+          type: ["string", "null"]
+
+    # ─── Labs ───────────────────────────────────────────────────────────────
+    LabResult:
+      type: object
+      properties:
+        id:
+          type: integer
+        testName:
+          type: string
+        orderedBy:
+          type: string
+        orderedDate:
+          type: string
+          format: date
+        status:
+          type: string
+          enum: [pending, resulted, reviewed]
+        resultValue:
+          type: ["string", "null"]
+        resultUnit:
+          type: ["string", "null"]
+        referenceRange:
+          type: ["string", "null"]
+        resultedDate:
+          type: ["string", "null"]
+          format: date
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - testName
+        - orderedBy
+        - orderedDate
+        - status
+        - resultValue
+        - resultUnit
+        - referenceRange
+        - resultedDate
+        - notes
+        - createdAt
+        - updatedAt
+
+    CreateLabBody:
+      type: object
+      properties:
+        testName:
+          type: string
+        orderedBy:
+          type: string
+        orderedDate:
+          type: string
+          format: date
+        status:
+          type: string
+          enum: [pending, resulted, reviewed]
+          default: pending
+        resultValue:
+          type: ["string", "null"]
+        resultUnit:
+          type: ["string", "null"]
+        referenceRange:
+          type: ["string", "null"]
+        resultedDate:
+          type: ["string", "null"]
+          format: date
+        notes:
+          type: ["string", "null"]
+      required:
+        - testName
+        - orderedBy
+        - orderedDate
+
+    UpdateLabBody:
+      type: object
+      properties:
+        testName:
+          type: string
+        orderedBy:
+          type: string
+        orderedDate:
+          type: string
+          format: date
+        status:
+          type: string
+          enum: [pending, resulted, reviewed]
+        resultValue:
+          type: ["string", "null"]
+        resultUnit:
+          type: ["string", "null"]
+        referenceRange:
+          type: ["string", "null"]
+        resultedDate:
+          type: ["string", "null"]
+          format: date
+        notes:
+          type: ["string", "null"]
+
+    # ─── Prescriptions ──────────────────────────────────────────────────────
+    Prescription:
+      type: object
+      properties:
+        id:
+          type: integer
+        medicationName:
+          type: string
+        dosage:
+          type: string
+        frequency:
+          type: string
+        prescriber:
+          type: string
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: ["string", "null"]
+          format: date
+        status:
+          type: string
+          enum: [active, past]
+        refillsRemaining:
+          type: integer
+        reminderTimes:
+          type: array
+          items:
+            type: string
+        lastRefillRequestedAt:
+          type: ["string", "null"]
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - medicationName
+        - dosage
+        - frequency
+        - prescriber
+        - startDate
+        - endDate
+        - status
+        - refillsRemaining
+        - reminderTimes
+        - lastRefillRequestedAt
+        - createdAt
+        - updatedAt
+
+    CreatePrescriptionBody:
+      type: object
+      properties:
+        medicationName:
+          type: string
+        dosage:
+          type: string
+        frequency:
+          type: string
+        prescriber:
+          type: string
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: ["string", "null"]
+          format: date
+        status:
+          type: string
+          enum: [active, past]
+          default: active
+        refillsRemaining:
+          type: integer
+          default: 0
+        reminderTimes:
+          type: array
+          items:
+            type: string
+          default: []
+      required:
+        - medicationName
+        - dosage
+        - frequency
+        - prescriber
+        - startDate
+
+    UpdatePrescriptionBody:
+      type: object
+      properties:
+        medicationName:
+          type: string
+        dosage:
+          type: string
+        frequency:
+          type: string
+        prescriber:
+          type: string
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: ["string", "null"]
+          format: date
+        status:
+          type: string
+          enum: [active, past]
+        refillsRemaining:
+          type: integer
+
+    UpdateRemindersBody:
+      type: object
+      properties:
+        reminderTimes:
+          type: array
+          items:
+            type: string
+      required:
+        - reminderTimes
+
+    # ─── Adherence ──────────────────────────────────────────────────────────
+    AdherenceLog:
+      type: object
+      properties:
+        id:
+          type: integer
+        prescriptionId:
+          type: integer
+        scheduledDate:
+          type: string
+          format: date
+        scheduledTime:
+          type: string
+        takenAt:
+          type: ["string", "null"]
+          format: date-time
+        skipped:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - prescriptionId
+        - scheduledDate
+        - scheduledTime
+        - takenAt
+        - skipped
+        - createdAt
+
+    CreateAdherenceBody:
+      type: object
+      properties:
+        prescriptionId:
+          type: integer
+        scheduledDate:
+          type: string
+          format: date
+        scheduledTime:
+          type: string
+        takenAt:
+          type: ["string", "null"]
+          format: date-time
+        skipped:
+          type: boolean
+          default: false
+      required:
+        - prescriptionId
+        - scheduledDate
+        - scheduledTime
+
+    AdherenceSummary:
+      type: object
+      properties:
+        prescriptionId:
+          type: integer
+        medicationName:
+          type: string
+        totalScheduled:
+          type: integer
+        totalTaken:
+          type: integer
+        totalSkipped:
+          type: integer
+        adherenceRate:
+          type: number
+      required:
+        - prescriptionId
+        - medicationName
+        - totalScheduled
+        - totalTaken
+        - totalSkipped
+        - adherenceRate
+
+    # ─── Pharmacies ─────────────────────────────────────────────────────────
+    Pharmacy:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        address:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        zip:
+          type: string
+        phone:
+          type: string
+        hours:
+          type: ["string", "null"]
+        latitude:
+          type: number
+        longitude:
+          type: number
+        acceptsInsurance:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - address
+        - city
+        - state
+        - zip
+        - phone
+        - hours
+        - latitude
+        - longitude
+        - acceptsInsurance
+        - createdAt
+
+    CreatePharmacyBody:
+      type: object
+      properties:
+        name:
+          type: string
+        address:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        zip:
+          type: string
+        phone:
+          type: string
+        hours:
+          type: ["string", "null"]
+        latitude:
+          type: number
+        longitude:
+          type: number
+        acceptsInsurance:
+          type: boolean
+          default: true
+      required:
+        - name
+        - address
+        - city
+        - state
+        - zip
+        - phone
+        - latitude
+        - longitude
+
+    # ─── Care Team ──────────────────────────────────────────────────────────
+    CareTeamProvider:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        specialty:
+          type: string
+        clinicName:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        fax:
+          type: ["string", "null"]
+        address:
+          type: ["string", "null"]
+        city:
+          type: ["string", "null"]
+        state:
+          type: ["string", "null"]
+        zip:
+          type: ["string", "null"]
+        acceptingPatients:
+          type: boolean
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - specialty
+        - clinicName
+        - phone
+        - fax
+        - address
+        - city
+        - state
+        - zip
+        - acceptingPatients
+        - notes
+        - createdAt
+        - updatedAt
+
+    CreateCareTeamProviderBody:
+      type: object
+      properties:
+        name:
+          type: string
+        specialty:
+          type: string
+        clinicName:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        fax:
+          type: ["string", "null"]
+        address:
+          type: ["string", "null"]
+        city:
+          type: ["string", "null"]
+        state:
+          type: ["string", "null"]
+        zip:
+          type: ["string", "null"]
+        acceptingPatients:
+          type: boolean
+          default: true
+        notes:
+          type: ["string", "null"]
+      required:
+        - name
+        - specialty
+
+    UpdateCareTeamProviderBody:
+      type: object
+      properties:
+        name:
+          type: string
+        specialty:
+          type: string
+        clinicName:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        fax:
+          type: ["string", "null"]
+        address:
+          type: ["string", "null"]
+        city:
+          type: ["string", "null"]
+        state:
+          type: ["string", "null"]
+        zip:
+          type: ["string", "null"]
+        acceptingPatients:
+          type: boolean
+        notes:
+          type: ["string", "null"]
+
+    # ─── Emergency Profile ───────────────────────────────────────────────────
+    EmergencyContact:
+      type: object
+      properties:
+        name:
+          type: string
+        relationship:
+          type: string
+        phone:
+          type: string
+      required:
+        - name
+        - relationship
+        - phone
+
+    EmergencyProfile:
+      type: object
+      properties:
+        id:
+          type: integer
+        bloodType:
+          type: ["string", "null"]
+        allergies:
+          type: array
+          items:
+            type: string
+        currentConditions:
+          type: array
+          items:
+            type: string
+        emergencyContacts:
+          type: array
+          items:
+            $ref: "#/components/schemas/EmergencyContact"
+        insuranceMemberId:
+          type: ["string", "null"]
+        insuranceGroupId:
+          type: ["string", "null"]
+        insuranceProvider:
+          type: ["string", "null"]
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - bloodType
+        - allergies
+        - currentConditions
+        - emergencyContacts
+        - insuranceMemberId
+        - insuranceGroupId
+        - insuranceProvider
+        - updatedAt
+
+    UpsertEmergencyProfileBody:
+      type: object
+      properties:
+        bloodType:
+          type: ["string", "null"]
+        allergies:
+          type: array
+          items:
+            type: string
+        currentConditions:
+          type: array
+          items:
+            type: string
+        emergencyContacts:
+          type: array
+          items:
+            $ref: "#/components/schemas/EmergencyContact"
+        insuranceMemberId:
+          type: ["string", "null"]
+        insuranceGroupId:
+          type: ["string", "null"]
+        insuranceProvider:
+          type: ["string", "null"]
+
+    # ─── Health Metrics ──────────────────────────────────────────────────────
+    HealthMetric:
+      type: object
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+          enum: [blood_pressure, weight, blood_sugar, heart_rate]
+        value:
+          type: number
+        value2:
+          type: ["number", "null"]
+        unit:
+          type: string
+        recordedAt:
+          type: string
+          format: date-time
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - type
+        - value
+        - value2
+        - unit
+        - recordedAt
+        - notes
+        - createdAt
+
+    CreateMetricBody:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [blood_pressure, weight, blood_sugar, heart_rate]
+        value:
+          type: number
+        value2:
+          type: ["number", "null"]
+        unit:
+          type: string
+        recordedAt:
+          type: string
+          format: date-time
+        notes:
+          type: ["string", "null"]
+      required:
+        - type
+        - value
+        - unit
+        - recordedAt
+
+    LatestMetrics:
+      type: object
+      properties:
+        bloodPressure:
+          $ref: "#/components/schemas/HealthMetric"
+          nullable: true
+        weight:
+          $ref: "#/components/schemas/HealthMetric"
+          nullable: true
+        bloodSugar:
+          $ref: "#/components/schemas/HealthMetric"
+          nullable: true
+        heartRate:
+          $ref: "#/components/schemas/HealthMetric"
+          nullable: true
+      required:
+        - bloodPressure
+        - weight
+        - bloodSugar
+        - heartRate
