@@ -40,6 +40,13 @@ interface AppointmentForm {
   notes: string;
 }
 
+interface FormErrors {
+  providerName?: string;
+  specialty?: string;
+  location?: string;
+  dateTime?: string;
+}
+
 const EMPTY_FORM: AppointmentForm = {
   providerName: "",
   specialty: "",
@@ -55,12 +62,26 @@ const STATUS_COLORS: Record<AppointmentStatus, string> = {
   cancelled: "bg-red-100 text-red-700",
 };
 
+function FieldError({ id, message }: { id: string; message?: string }) {
+  return (
+    <span
+      id={id}
+      role="alert"
+      aria-live="polite"
+      className="text-xs text-destructive min-h-[1rem] block"
+    >
+      {message ?? ""}
+    </span>
+  );
+}
+
 export default function Appointments() {
   const queryClient = useQueryClient();
   const [statusFilter, setStatusFilter] = useState<AppointmentStatus | "all">("all");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState<AppointmentForm>(EMPTY_FORM);
+  const [errors, setErrors] = useState<FormErrors>({});
   const [deleteConfirmId, setDeleteConfirmId] = useState<number | null>(null);
 
   const { data: appointments = [], isLoading } = useListAppointments(
@@ -75,6 +96,7 @@ export default function Appointments() {
 
   const openCreate = () => {
     setForm(EMPTY_FORM);
+    setErrors({});
     setEditingId(null);
     setDialogOpen(true);
   };
@@ -88,15 +110,23 @@ export default function Appointments() {
       status: apt.status as AppointmentStatus,
       notes: apt.notes ?? "",
     });
+    setErrors({});
     setEditingId(apt.id);
     setDialogOpen(true);
   };
 
+  const validate = (): boolean => {
+    const next: FormErrors = {};
+    if (!form.providerName.trim()) next.providerName = "Provider name is required.";
+    if (!form.specialty.trim()) next.specialty = "Specialty is required.";
+    if (!form.location.trim()) next.location = "Location is required.";
+    if (!form.dateTime) next.dateTime = "Date and time are required.";
+    setErrors(next);
+    return Object.keys(next).length === 0;
+  };
+
   const handleSave = () => {
-    if (!form.providerName || !form.specialty || !form.location || !form.dateTime) {
-      toast.error("Please fill in all required fields.");
-      return;
-    }
+    if (!validate()) return;
     const payload = {
       ...form,
       dateTime: form.dateTime,
@@ -237,7 +267,7 @@ export default function Appointments() {
         )}
       </div>
 
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+      <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) setErrors({}); }}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
@@ -245,55 +275,75 @@ export default function Appointments() {
             </DialogTitle>
           </DialogHeader>
           <div className="grid gap-4 py-2">
-            <div className="grid gap-1.5">
-              <Label>Provider Name *</Label>
+            <div className="grid gap-1">
+              <Label htmlFor="apt-provider">Provider Name *</Label>
               <Input
+                id="apt-provider"
                 value={form.providerName}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, providerName: e.target.value }))
-                }
+                aria-describedby="apt-provider-err"
+                aria-invalid={!!errors.providerName}
+                onChange={(e) => {
+                  setForm((f) => ({ ...f, providerName: e.target.value }));
+                  if (errors.providerName) setErrors((er) => ({ ...er, providerName: undefined }));
+                }}
                 placeholder="Dr. Jane Smith"
               />
+              <FieldError id="apt-provider-err" message={errors.providerName} />
             </div>
-            <div className="grid gap-1.5">
-              <Label>Specialty *</Label>
+            <div className="grid gap-1">
+              <Label htmlFor="apt-specialty">Specialty *</Label>
               <Input
+                id="apt-specialty"
                 value={form.specialty}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, specialty: e.target.value }))
-                }
+                aria-describedby="apt-specialty-err"
+                aria-invalid={!!errors.specialty}
+                onChange={(e) => {
+                  setForm((f) => ({ ...f, specialty: e.target.value }));
+                  if (errors.specialty) setErrors((er) => ({ ...er, specialty: undefined }));
+                }}
                 placeholder="Primary Care"
               />
+              <FieldError id="apt-specialty-err" message={errors.specialty} />
             </div>
-            <div className="grid gap-1.5">
-              <Label>Location *</Label>
+            <div className="grid gap-1">
+              <Label htmlFor="apt-location">Location *</Label>
               <Input
+                id="apt-location"
                 value={form.location}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, location: e.target.value }))
-                }
+                aria-describedby="apt-location-err"
+                aria-invalid={!!errors.location}
+                onChange={(e) => {
+                  setForm((f) => ({ ...f, location: e.target.value }));
+                  if (errors.location) setErrors((er) => ({ ...er, location: undefined }));
+                }}
                 placeholder="123 Main St"
               />
+              <FieldError id="apt-location-err" message={errors.location} />
             </div>
-            <div className="grid gap-1.5">
-              <Label>Date & Time *</Label>
+            <div className="grid gap-1">
+              <Label htmlFor="apt-datetime">Date & Time *</Label>
               <Input
+                id="apt-datetime"
                 type="datetime-local"
                 value={form.dateTime}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, dateTime: e.target.value }))
-                }
+                aria-describedby="apt-datetime-err"
+                aria-invalid={!!errors.dateTime}
+                onChange={(e) => {
+                  setForm((f) => ({ ...f, dateTime: e.target.value }));
+                  if (errors.dateTime) setErrors((er) => ({ ...er, dateTime: undefined }));
+                }}
               />
+              <FieldError id="apt-datetime-err" message={errors.dateTime} />
             </div>
-            <div className="grid gap-1.5">
-              <Label>Status</Label>
+            <div className="grid gap-1">
+              <Label htmlFor="apt-status">Status</Label>
               <Select
                 value={form.status}
                 onValueChange={(v) =>
                   setForm((f) => ({ ...f, status: v as AppointmentStatus }))
                 }
               >
-                <SelectTrigger>
+                <SelectTrigger id="apt-status">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -303,9 +353,10 @@ export default function Appointments() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="grid gap-1.5">
-              <Label>Notes</Label>
+            <div className="grid gap-1">
+              <Label htmlFor="apt-notes">Notes</Label>
               <Input
+                id="apt-notes"
                 value={form.notes}
                 onChange={(e) =>
                   setForm((f) => ({ ...f, notes: e.target.value }))

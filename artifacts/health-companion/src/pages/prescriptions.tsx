@@ -68,6 +68,22 @@ interface PrescriptionForm {
   refillsRemaining: string;
 }
 
+interface RxFormErrors {
+  medicationName?: string;
+  dosage?: string;
+  frequency?: string;
+  prescriber?: string;
+  startDate?: string;
+}
+
+function FieldError({ id, message }: { id: string; message?: string }) {
+  return (
+    <span id={id} role="alert" aria-live="polite" className="text-xs text-destructive min-h-[1rem] block">
+      {message ?? ""}
+    </span>
+  );
+}
+
 const EMPTY_FORM: PrescriptionForm = {
   medicationName: "",
   dosage: "",
@@ -87,6 +103,7 @@ export default function Prescriptions() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState<PrescriptionForm>(EMPTY_FORM);
+  const [rxErrors, setRxErrors] = useState<RxFormErrors>({});
   const [reminderDialogId, setReminderDialogId] = useState<number | null>(null);
   const [reminderTimes, setReminderTimes] = useState<string[]>([]);
   const [newReminderTime, setNewReminderTime] = useState("08:00");
@@ -112,6 +129,7 @@ export default function Prescriptions() {
 
   const openCreate = () => {
     setForm(EMPTY_FORM);
+    setRxErrors({});
     setEditingId(null);
     setDialogOpen(true);
   };
@@ -127,21 +145,24 @@ export default function Prescriptions() {
       status: rx.status as PrescriptionStatus,
       refillsRemaining: String(rx.refillsRemaining),
     });
+    setRxErrors({});
     setEditingId(rx.id);
     setDialogOpen(true);
   };
 
+  const validateRx = (): boolean => {
+    const next: RxFormErrors = {};
+    if (!form.medicationName.trim()) next.medicationName = "Medication name is required.";
+    if (!form.dosage.trim()) next.dosage = "Dosage is required.";
+    if (!form.frequency.trim()) next.frequency = "Frequency is required.";
+    if (!form.prescriber.trim()) next.prescriber = "Prescriber is required.";
+    if (!form.startDate) next.startDate = "Start date is required.";
+    setRxErrors(next);
+    return Object.keys(next).length === 0;
+  };
+
   const handleSave = () => {
-    if (
-      !form.medicationName ||
-      !form.dosage ||
-      !form.frequency ||
-      !form.prescriber ||
-      !form.startDate
-    ) {
-      toast.error("Please fill in all required fields.");
-      return;
-    }
+    if (!validateRx()) return;
     const payload = {
       medicationName: form.medicationName,
       dosage: form.dosage,
@@ -370,7 +391,7 @@ export default function Prescriptions() {
         )}
       </div>
 
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+      <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) setRxErrors({}); }}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
@@ -378,30 +399,41 @@ export default function Prescriptions() {
             </DialogTitle>
           </DialogHeader>
           <div className="grid gap-4 py-2">
-            <div className="grid gap-1.5">
-              <Label>Medication Name *</Label>
+            <div className="grid gap-1">
+              <Label htmlFor="rx-med">Medication Name *</Label>
               <Input
+                id="rx-med"
                 value={form.medicationName}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, medicationName: e.target.value }))
-                }
+                aria-describedby="rx-med-err"
+                aria-invalid={!!rxErrors.medicationName}
+                onChange={(e) => {
+                  setForm((f) => ({ ...f, medicationName: e.target.value }));
+                  if (rxErrors.medicationName) setRxErrors((er) => ({ ...er, medicationName: undefined }));
+                }}
                 placeholder="Lisinopril"
               />
+              <FieldError id="rx-med-err" message={rxErrors.medicationName} />
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <div className="grid gap-1.5">
-                <Label>Dosage *</Label>
+              <div className="grid gap-1">
+                <Label htmlFor="rx-dosage">Dosage *</Label>
                 <Input
+                  id="rx-dosage"
                   value={form.dosage}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, dosage: e.target.value }))
-                  }
+                  aria-describedby="rx-dosage-err"
+                  aria-invalid={!!rxErrors.dosage}
+                  onChange={(e) => {
+                    setForm((f) => ({ ...f, dosage: e.target.value }));
+                    if (rxErrors.dosage) setRxErrors((er) => ({ ...er, dosage: undefined }));
+                  }}
                   placeholder="10mg"
                 />
+                <FieldError id="rx-dosage-err" message={rxErrors.dosage} />
               </div>
-              <div className="grid gap-1.5">
-                <Label>Refills Remaining</Label>
+              <div className="grid gap-1">
+                <Label htmlFor="rx-refills">Refills Remaining</Label>
                 <Input
+                  id="rx-refills"
                   type="number"
                   min="0"
                   value={form.refillsRemaining}
@@ -414,40 +446,56 @@ export default function Prescriptions() {
                 />
               </div>
             </div>
-            <div className="grid gap-1.5">
-              <Label>Frequency *</Label>
+            <div className="grid gap-1">
+              <Label htmlFor="rx-freq">Frequency *</Label>
               <Input
+                id="rx-freq"
                 value={form.frequency}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, frequency: e.target.value }))
-                }
+                aria-describedby="rx-freq-err"
+                aria-invalid={!!rxErrors.frequency}
+                onChange={(e) => {
+                  setForm((f) => ({ ...f, frequency: e.target.value }));
+                  if (rxErrors.frequency) setRxErrors((er) => ({ ...er, frequency: undefined }));
+                }}
                 placeholder="Once daily"
               />
+              <FieldError id="rx-freq-err" message={rxErrors.frequency} />
             </div>
-            <div className="grid gap-1.5">
-              <Label>Prescriber *</Label>
+            <div className="grid gap-1">
+              <Label htmlFor="rx-prescriber">Prescriber *</Label>
               <Input
+                id="rx-prescriber"
                 value={form.prescriber}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, prescriber: e.target.value }))
-                }
+                aria-describedby="rx-prescriber-err"
+                aria-invalid={!!rxErrors.prescriber}
+                onChange={(e) => {
+                  setForm((f) => ({ ...f, prescriber: e.target.value }));
+                  if (rxErrors.prescriber) setRxErrors((er) => ({ ...er, prescriber: undefined }));
+                }}
                 placeholder="Dr. Jane Smith"
               />
+              <FieldError id="rx-prescriber-err" message={rxErrors.prescriber} />
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <div className="grid gap-1.5">
-                <Label>Start Date *</Label>
+              <div className="grid gap-1">
+                <Label htmlFor="rx-start">Start Date *</Label>
                 <Input
+                  id="rx-start"
                   type="date"
                   value={form.startDate}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, startDate: e.target.value }))
-                  }
+                  aria-describedby="rx-start-err"
+                  aria-invalid={!!rxErrors.startDate}
+                  onChange={(e) => {
+                    setForm((f) => ({ ...f, startDate: e.target.value }));
+                    if (rxErrors.startDate) setRxErrors((er) => ({ ...er, startDate: undefined }));
+                  }}
                 />
+                <FieldError id="rx-start-err" message={rxErrors.startDate} />
               </div>
-              <div className="grid gap-1.5">
-                <Label>End Date</Label>
+              <div className="grid gap-1">
+                <Label htmlFor="rx-end">End Date</Label>
                 <Input
+                  id="rx-end"
                   type="date"
                   value={form.endDate}
                   onChange={(e) =>
@@ -456,15 +504,15 @@ export default function Prescriptions() {
                 />
               </div>
             </div>
-            <div className="grid gap-1.5">
-              <Label>Status</Label>
+            <div className="grid gap-1">
+              <Label htmlFor="rx-status">Status</Label>
               <Select
                 value={form.status}
                 onValueChange={(v) =>
                   setForm((f) => ({ ...f, status: v as PrescriptionStatus }))
                 }
               >
-                <SelectTrigger>
+                <SelectTrigger id="rx-status">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

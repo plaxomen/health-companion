@@ -52,6 +52,20 @@ interface LabForm {
   referenceRange: string;
 }
 
+interface LabFormErrors {
+  testName?: string;
+  orderedBy?: string;
+  orderedDate?: string;
+}
+
+function FieldError({ id, message }: { id: string; message?: string }) {
+  return (
+    <span id={id} role="alert" aria-live="polite" className="text-xs text-destructive min-h-[1rem] block">
+      {message ?? ""}
+    </span>
+  );
+}
+
 const EMPTY_FORM: LabForm = {
   testName: "",
   orderedBy: "",
@@ -73,6 +87,7 @@ export default function Labs() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState<LabForm>(EMPTY_FORM);
+  const [errors, setErrors] = useState<LabFormErrors>({});
   const [deleteId, setDeleteId] = useState<number | null>(null);
 
   const { data: labs = [], isLoading } = useListLabs();
@@ -85,6 +100,7 @@ export default function Labs() {
 
   const openCreate = () => {
     setForm(EMPTY_FORM);
+    setErrors({});
     setEditingId(null);
     setDialogOpen(true);
   };
@@ -99,15 +115,22 @@ export default function Labs() {
       resultUnit: lab.resultUnit ?? "",
       referenceRange: lab.referenceRange ?? "",
     });
+    setErrors({});
     setEditingId(lab.id);
     setDialogOpen(true);
   };
 
+  const validate = (): boolean => {
+    const next: LabFormErrors = {};
+    if (!form.testName.trim()) next.testName = "Test name is required.";
+    if (!form.orderedBy.trim()) next.orderedBy = "Ordered by is required.";
+    if (!form.orderedDate) next.orderedDate = "Date ordered is required.";
+    setErrors(next);
+    return Object.keys(next).length === 0;
+  };
+
   const handleSave = () => {
-    if (!form.testName || !form.orderedBy || !form.orderedDate) {
-      toast.error("Please fill in all required fields.");
-      return;
-    }
+    if (!validate()) return;
     const payload = {
       testName: form.testName,
       orderedBy: form.orderedBy,
@@ -242,7 +265,7 @@ export default function Labs() {
         )}
       </div>
 
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+      <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) setErrors({}); }}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
@@ -250,45 +273,60 @@ export default function Labs() {
             </DialogTitle>
           </DialogHeader>
           <div className="grid gap-4 py-2">
-            <div className="grid gap-1.5">
-              <Label>Test Name *</Label>
+            <div className="grid gap-1">
+              <Label htmlFor="lab-testname">Test Name *</Label>
               <Input
+                id="lab-testname"
                 value={form.testName}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, testName: e.target.value }))
-                }
+                aria-describedby="lab-testname-err"
+                aria-invalid={!!errors.testName}
+                onChange={(e) => {
+                  setForm((f) => ({ ...f, testName: e.target.value }));
+                  if (errors.testName) setErrors((er) => ({ ...er, testName: undefined }));
+                }}
                 placeholder="Complete Blood Count"
               />
+              <FieldError id="lab-testname-err" message={errors.testName} />
             </div>
-            <div className="grid gap-1.5">
-              <Label>Ordered By *</Label>
+            <div className="grid gap-1">
+              <Label htmlFor="lab-orderedby">Ordered By *</Label>
               <Input
+                id="lab-orderedby"
                 value={form.orderedBy}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, orderedBy: e.target.value }))
-                }
+                aria-describedby="lab-orderedby-err"
+                aria-invalid={!!errors.orderedBy}
+                onChange={(e) => {
+                  setForm((f) => ({ ...f, orderedBy: e.target.value }));
+                  if (errors.orderedBy) setErrors((er) => ({ ...er, orderedBy: undefined }));
+                }}
                 placeholder="Dr. Jane Smith"
               />
+              <FieldError id="lab-orderedby-err" message={errors.orderedBy} />
             </div>
-            <div className="grid gap-1.5">
-              <Label>Date Ordered *</Label>
+            <div className="grid gap-1">
+              <Label htmlFor="lab-date">Date Ordered *</Label>
               <Input
+                id="lab-date"
                 type="date"
                 value={form.orderedDate}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, orderedDate: e.target.value }))
-                }
+                aria-describedby="lab-date-err"
+                aria-invalid={!!errors.orderedDate}
+                onChange={(e) => {
+                  setForm((f) => ({ ...f, orderedDate: e.target.value }));
+                  if (errors.orderedDate) setErrors((er) => ({ ...er, orderedDate: undefined }));
+                }}
               />
+              <FieldError id="lab-date-err" message={errors.orderedDate} />
             </div>
-            <div className="grid gap-1.5">
-              <Label>Status</Label>
+            <div className="grid gap-1">
+              <Label htmlFor="lab-status">Status</Label>
               <Select
                 value={form.status}
                 onValueChange={(v) =>
                   setForm((f) => ({ ...f, status: v as LabStatus }))
                 }
               >
-                <SelectTrigger>
+                <SelectTrigger id="lab-status">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -299,9 +337,10 @@ export default function Labs() {
               </Select>
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <div className="grid gap-1.5">
-                <Label>Result Value</Label>
+              <div className="grid gap-1">
+                <Label htmlFor="lab-result">Result Value</Label>
                 <Input
+                  id="lab-result"
                   value={form.resultValue}
                   onChange={(e) =>
                     setForm((f) => ({ ...f, resultValue: e.target.value }))
@@ -309,9 +348,10 @@ export default function Labs() {
                   placeholder="5.2"
                 />
               </div>
-              <div className="grid gap-1.5">
-                <Label>Unit</Label>
+              <div className="grid gap-1">
+                <Label htmlFor="lab-unit">Unit</Label>
                 <Input
+                  id="lab-unit"
                   value={form.resultUnit}
                   onChange={(e) =>
                     setForm((f) => ({ ...f, resultUnit: e.target.value }))
@@ -320,9 +360,10 @@ export default function Labs() {
                 />
               </div>
             </div>
-            <div className="grid gap-1.5">
-              <Label>Reference Range</Label>
+            <div className="grid gap-1">
+              <Label htmlFor="lab-ref">Reference Range</Label>
               <Input
+                id="lab-ref"
                 value={form.referenceRange}
                 onChange={(e) =>
                   setForm((f) => ({ ...f, referenceRange: e.target.value }))
