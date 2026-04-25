@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
+import { eq } from "drizzle-orm";
 import { emergencyProfiles } from "@workspace/db/schema";
 import { UpsertEmergencyProfileBody } from "@workspace/api-zod";
 
@@ -55,6 +56,7 @@ router.put("/emergency-profile", async (req, res, next) => {
         insuranceProvider: body.insuranceProvider ?? null,
         updatedAt: new Date(),
       })
+      .where(eq(emergencyProfiles.id, existing[0].id))
       .returning();
     return res.json(row);
   } catch (err) {
