@@ -8,6 +8,7 @@ import {
   getGetAdherenceSummaryQueryKey,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
+import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
@@ -93,7 +94,7 @@ export default function Adherence() {
   };
 
   if (isLoadingLogs || isLoadingSummary)
-    return <div className="p-6">Loading adherence data...</div>;
+    return <PageSkeleton cards={4} columns="md:grid-cols-2" />;
 
   const overallRate =
     summary.length > 0

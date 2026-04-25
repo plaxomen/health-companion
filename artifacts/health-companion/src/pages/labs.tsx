@@ -39,6 +39,7 @@ import {
 import { format } from "date-fns";
 import { Plus, Pencil, Trash2, FlaskConical } from "lucide-react";
 import { toast } from "sonner";
+import { PageSkeleton } from "@/components/ui/page-skeleton";
 
 type LabStatus = "pending" | "resulted" | "reviewed";
 
@@ -183,7 +184,7 @@ export default function Labs() {
     );
   };
 
-  if (isLoading) return <div className="p-6">Loading lab results...</div>;
+  if (isLoading) return <PageSkeleton cards={4} columns="md:grid-cols-2" />;
 
   return (
     <div className="space-y-6">

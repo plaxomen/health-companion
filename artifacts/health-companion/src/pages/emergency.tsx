@@ -8,6 +8,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -128,7 +129,17 @@ export default function Emergency() {
     }
   };
 
-  if (isLoading) return <div className="p-6">Loading emergency profile...</div>;
+  if (isLoading) return (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <Skeleton className="h-9 w-56" />
+        <Skeleton className="h-9 w-28" />
+      </div>
+      <div className="grid gap-4 md:grid-cols-2">
+        {[1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-40 w-full rounded-lg" />)}
+      </div>
+    </div>
+  );
 
   return (
     <div className="space-y-6">

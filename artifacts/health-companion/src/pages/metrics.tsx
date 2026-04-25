@@ -36,6 +36,17 @@ import {
 } from "recharts";
 import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { PageSkeleton } from "@/components/ui/page-skeleton";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 type MetricType = "blood_pressure" | "weight" | "blood_sugar" | "heart_rate";
 
@@ -74,6 +85,7 @@ export default function Metrics() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [form, setForm] = useState<MetricForm>(EMPTY_FORM);
   const [selectedType, setSelectedType] = useState<MetricType | "all">("all");
+  const [deleteConfirmId, setDeleteConfirmId] = useState<number | null>(null);
 
   const { data: metrics = [], isLoading } = useListMetrics(
     selectedType !== "all" ? { type: selectedType } : undefined,
@@ -118,12 +130,14 @@ export default function Metrics() {
     );
   };
 
-  const handleDelete = (id: number) => {
+  const handleDelete = () => {
+    if (deleteConfirmId === null) return;
     deleteMutation.mutate(
-      { id },
+      { id: deleteConfirmId },
       {
         onSuccess: () => {
           toast.success("Metric deleted.");
+          setDeleteConfirmId(null);
           invalidate();
         },
         onError: () => toast.error("Failed to delete metric."),
@@ -150,7 +164,7 @@ export default function Metrics() {
     );
   });
 
-  if (isLoading) return <div className="p-6">Loading metrics...</div>;
+  if (isLoading) return <PageSkeleton cards={4} columns="md:grid-cols-2" />;
 
   return (
     <div className="space-y-6">
@@ -163,7 +177,7 @@ export default function Metrics() {
             value={selectedType}
             onValueChange={(v) => setSelectedType(v as MetricType | "all")}
           >
-            <SelectTrigger className="w-40">
+            <SelectTrigger className="w-40" aria-label="Filter by metric type">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -269,7 +283,7 @@ export default function Metrics() {
                       variant="ghost"
                       aria-label="Delete metric"
                       className="h-5 w-5 p-0 text-muted-foreground hover:text-destructive"
-                      onClick={() => handleDelete(m.id)}
+                      onClick={() => setDeleteConfirmId(m.id)}
                     >
                       <Trash2 className="w-3 h-3" />
                     </Button>
@@ -373,6 +387,30 @@ export default function Metrics() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <AlertDialog
+        open={deleteConfirmId !== null}
+        onOpenChange={() => setDeleteConfirmId(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Metric</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This metric entry will be permanently deleted.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDelete}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={deleteMutation.isPending}
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

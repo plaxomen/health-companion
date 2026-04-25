@@ -28,6 +28,7 @@ import {
 import { format } from "date-fns";
 import { Calendar as CalendarIcon, Clock, MapPin, Plus, Pencil, Trash2, User } from "lucide-react";
 import { toast } from "sonner";
+import { PageSkeleton } from "@/components/ui/page-skeleton";
 
 type AppointmentStatus = "upcoming" | "past" | "cancelled";
 
@@ -174,7 +175,7 @@ export default function Appointments() {
     );
   };
 
-  if (isLoading) return <div className="p-6">Loading appointments...</div>;
+  if (isLoading) return <PageSkeleton cards={6} columns="md:grid-cols-2 lg:grid-cols-3" />;
 
   return (
     <div className="space-y-6">
@@ -185,7 +186,7 @@ export default function Appointments() {
             value={statusFilter}
             onValueChange={(v) => setStatusFilter(v as AppointmentStatus | "all")}
           >
-            <SelectTrigger className="w-36">
+            <SelectTrigger className="w-36" aria-label="Filter by status">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

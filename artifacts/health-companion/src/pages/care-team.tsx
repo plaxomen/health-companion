@@ -7,6 +7,7 @@ import {
   getListCareTeamQueryKey,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
+import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
@@ -136,7 +137,7 @@ export default function CareTeam() {
     );
   };
 
-  if (isLoading) return <div className="p-6">Loading care team...</div>;
+  if (isLoading) return <PageSkeleton cards={4} columns="md:grid-cols-2" />;
 
   return (
     <div className="space-y-6">
